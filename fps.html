@@ -2221,16 +2221,25 @@
             const sw = Math.sin(e.t * (e.type === "brute" ? 5 : 10)) * Math.min(1, spd / 3) * 0.6;
             e.parts.legs[0].hip.rotation.x = sw; e.parts.legs[1].hip.rotation.x = -sw;
             e.parts.legs[0].knee.rotation.x = Math.max(0, -sw) * 0.8; e.parts.legs[1].knee.rotation.x = Math.max(0, sw) * 0.8;
-            // close attack: ZAP!
+            // close attack: the robot WINDS UP for 1 second (eyes glow, arms rise), then ZAP!
+            // Get away before the second is up and it has to start over.
             const dy = Math.abs(player.pos.y - e.pos.y);
-            if (dist < e.r + 1.2 && dy < 1.6 && e.cd <= 0) {
-              e.cd = e.type === "brute" ? 1.6 : 1.1;
-              hurtPlayer((e.type === "brute" ? 22 : 12) * D.dmg, e.pos);
-              burst(playerChest(), e.mats.eyeHex, 20, 5, 0.06, 0.3, 4);
-              if (e.parts.arms) e.parts.arms.forEach((a) => (a.rotation.x = -1.4));
-              sfx.zap();
+            if (dist < e.r + 1.2 && dy < 1.6 && e.spawnK >= 1) {
+              e.windup = (e.windup || 0) + dt;
+              e.mats.eye.color.set(e.mats.eyeHex).multiplyScalar(3 + e.windup * 7);
+              if (e.windup >= 1) {
+                e.windup = 0;
+                e.mats.eye.color.set(e.mats.eyeHex).multiplyScalar(3);
+                hurtPlayer((e.type === "brute" ? 22 : 12) * D.dmg, e.pos);
+                burst(playerChest(), e.mats.eyeHex, 20, 5, 0.06, 0.3, 4);
+                if (e.parts.arms) e.parts.arms.forEach((a) => (a.rotation.x = 0.6)); // swing down
+                sfx.zap();
+              }
+            } else if (e.windup) {
+              e.windup = 0;
+              e.mats.eye.color.set(e.mats.eyeHex).multiplyScalar(3);
             }
-            if (e.parts.arms) e.parts.arms.forEach((a, i) => (a.rotation.x += ((i ? -sw : sw) * 0.8 - a.rotation.x) * damp(6, dt)));
+            if (e.parts.arms) e.parts.arms.forEach((a, i) => (a.rotation.x += ((e.windup ? -0.4 - e.windup * 1.4 : (i ? -sw : sw) * 0.8) - a.rotation.x) * damp(6, dt)));
             // brute shoots from its shoulder cannons
             if (e.type === "brute" && e.los && dist > 4 && dist < 30 && e.cd <= 0) {
               e.charge += dt;
