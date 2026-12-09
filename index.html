@@ -147,45 +147,6 @@
         }
       }
 
-      /* Comment section */
-      #commentName, #commentText {
-        width: 100%;
-        box-sizing: border-box;
-        text-align: left;
-        font-size: 16px;
-        font-family: inherit;
-        margin: 5px 0;
-      }
-      #commentText {
-        height: 80px;
-        padding: 9px;
-        color: white;
-        background: #0b0b25;
-        border: 2px solid #4ff3ff;
-        border-radius: 10px;
-        resize: vertical;
-      }
-      .comment {
-        text-align: left;
-        margin: 10px 0;
-        padding: 10px 14px;
-        background: rgba(255, 255, 255, 0.06);
-        border-left: 4px solid #ff5cf0;
-        border-radius: 8px;
-      }
-      .comment b {
-        color: #4ff3ff;
-      }
-      .comment small {
-        color: #9fb4ff;
-        margin-left: 6px;
-      }
-      .comment p {
-        margin: 6px 0 0;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-      }
-
       #message {
         font-size: 20px;
         font-weight: bold;
@@ -296,17 +257,6 @@
       <p>Coming soon...</p>
     </div>
 
-    <!-- Comment section: people can leave a message -->
-    <div class="card" id="comments">
-      <h2>💬 Comments</h2>
-      <p>Tell me what you think of my games!</p>
-      <input id="commentName" type="text" placeholder="Your name (or a nickname)" maxlength="30">
-      <textarea id="commentText" placeholder="Write your comment here..." maxlength="300"></textarea>
-      <button onclick="addComment()">Post comment</button>
-      <p id="commentMessage"></p>
-      <div id="commentList"></div>
-    </div>
-
     <!-- My YouTube channel! target="_blank" opens it in a new tab, so my website stays open too -->
     <p>My YouTube channel: <a href="https://www.youtube.com/@ParkerDoodal" target="_blank" rel="noopener">youtube.com/@ParkerDoodal</a></p>
 
@@ -340,7 +290,7 @@
       // Search: hide every game card that doesn't have the words you typed
       function searchGames() {
         let words = document.getElementById("search").value.toLowerCase().trim();
-        let cards = document.querySelectorAll(".card:not(#comments)"); // only search games, not the comments
+        let cards = document.querySelectorAll(".card");
         let found = 0;
 
         for (let card of cards) {
@@ -359,131 +309,6 @@
           document.getElementById("noResults").textContent = "";
         }
       }
-
-      // ---------- WORD BLOCKER ----------
-      // These lists are "scrambled" with a secret code called ROT13 (every letter moves 13 spots
-      // in the alphabet), so you don't have to read the bad words when you look at this code.
-      // To add a word: scramble it at rot13.com and add it to a list.
-      const BLOCKED_WORDS = ["shpx", "fuvg", "ovgpu", "onfgneq", "qnza", "penc", "cvff", "qvpx", "pbpx", "chffl", "nff", "nffrf", "nefr", "phag", "juber", "fyhg", "snt", "snttbg", "avttre", "avttn", "ergneq", "gjng", "jnaxre", "obyybpxf", "cbea", "frk", "frkl", "cravf", "intvan", "obbo", "obbof", "gvgf", "gvggl", "qbhpur", "uryy", "wnpxnff", "qhzonff", "qvcfuvg", "ohyyfuvg", "ubefrfuvg", "tbqqnza", "fghcvq", "vqvbg", "qhzo", "ybfre", "zbeba", "fuhghc", "xlf"];
-      // words that are also blocked when they're the START of a longer word (like "____ing")
-      const BLOCKED_STARTS = ["shpx", "fuvg", "ovgpu", "phag", "avtt", "juber", "fyhg", "cbea", "ergneq", "jnax", "qbhpur", "nffubyr", "zbgures", "qvpxurnq", "onfgneq"];
-
-      function unscramble(word) {
-        return word.replace(/[a-z]/g, (c) => String.fromCharCode((c.charCodeAt(0) - 97 + 13) % 26 + 97));
-      }
-      const badWords = BLOCKED_WORDS.map(unscramble);
-      const badStarts = BLOCKED_STARTS.map(unscramble);
-
-      // turns sneaky spellings back into normal letters: "sh!t" -> "shit", "@ss" -> "ass"
-      function normalize(word) {
-        return word.toLowerCase()
-          .replace(/@|4/g, "a").replace(/3/g, "e").replace(/1|!/g, "i")
-          .replace(/0/g, "o").replace(/\$|5/g, "s").replace(/7/g, "t");
-      }
-
-      // "fuuuun" -> "fun" (squishes letters that repeat)
-      function squish(word) {
-        return word.replace(/(.)\1+/g, "$1");
-      }
-
-      function isBad(word) {
-        let w = normalize(word.replace(/!+$/, "")); // ignore "!!!" at the end
-        if (badWords.includes(w)) return true;
-        for (let start of badStarts) {
-          if (w.startsWith(start)) return true;
-        }
-        // stretched-out letters, like "shiiiit" (only long words, so "ass" doesn't block "as")
-        let sw = squish(w);
-        for (let bad of badWords) {
-          if (squish(bad).length >= 4 && sw === squish(bad)) return true;
-        }
-        for (let start of badStarts) {
-          if (squish(start).length >= 4 && sw.startsWith(squish(start))) return true;
-        }
-        // stars hiding letters, like "f*ck": * can be any letter (but "***" alone is fine)
-        if (w.includes("*") && /[a-z]/.test(w)) {
-          let pattern = new RegExp("^" + w.replace(/\*/g, "[a-z]") + "$");
-          for (let bad of badWords.concat(badStarts)) {
-            if (pattern.test(bad)) return true;
-          }
-        }
-        return false;
-      }
-
-      // replaces every bad word with stars
-      function blockWords(text) {
-        return text.replace(/[A-Za-z0-9@$!*]+/g, (word) => isBad(word) ? "★".repeat(word.length) : word);
-      }
-
-      // ---------- COMMENTS ----------
-      // Comments are saved in this browser (localStorage), so they're still here after you refresh.
-      function loadComments() {
-        return JSON.parse(localStorage.getItem("parkerComments") || "[]");
-      }
-
-      function showComments() {
-        let list = document.getElementById("commentList");
-        list.innerHTML = "";
-        let comments = loadComments();
-
-        if (comments.length === 0) {
-          list.innerHTML = "<p>No comments yet. Be the first!</p>";
-        }
-
-        // newest comments first
-        for (let i = comments.length - 1; i >= 0; i--) {
-          let c = comments[i];
-          let box = document.createElement("div");
-          box.className = "comment";
-
-          let name = document.createElement("b");
-          name.textContent = blockWords(c.name);   // textContent = shown as plain text, so nobody can sneak in code
-          let date = document.createElement("small");
-          date.textContent = c.date;
-          let text = document.createElement("p");
-          text.textContent = blockWords(c.text);
-
-          box.appendChild(name);
-          box.appendChild(date);
-          box.appendChild(text);
-          list.appendChild(box);
-        }
-      }
-
-      function addComment() {
-        let name = document.getElementById("commentName").value.trim();
-        let text = document.getElementById("commentText").value.trim();
-        let message = document.getElementById("commentMessage");
-
-        if (text === "") {
-          message.textContent = "Write something first!";
-          return;
-        }
-        if (name === "") {
-          name = "Anonymous";
-        }
-
-        // block bad words (in the name too!)
-        let cleanName = blockWords(name);
-        let cleanText = blockWords(text);
-        let blocked = cleanName !== name || cleanText !== text;
-        name = cleanName;
-        text = cleanText;
-
-        let comments = loadComments();
-        comments.push({ name: name, text: text, date: new Date().toLocaleDateString() });
-        localStorage.setItem("parkerComments", JSON.stringify(comments));
-
-        document.getElementById("commentText").value = "";
-        if (blocked) {
-          message.textContent = "Some words were blocked. Please be kind! 😊";
-        } else {
-          message.textContent = "Thanks for your comment! 🎉";
-        }
-        showComments();
-      }
-
-      showComments();
 
       function newGame() {
         secret = Math.floor(Math.random() * 10) + 1;
