@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Sprout's Adventure</title>
+    <style>
+      body {
+        background: #222;
+        color: white;
+        font-family: sans-serif;
+        text-align: center;
+      }
+      canvas {
+        background: #7ec8f5;
+        border: 4px solid white;
+        border-radius: 8px;
+      }
+      a {
+        color: #ffd84a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sprout's Adventure</h1>
+    <p>
+      Move: Arrow keys or A / D &nbsp;•&nbsp; Jump: Space or Up arrow<br>
+      Jump on the slimes, grab the coins, and reach the flag!
+    </p>
+
+    <!-- The canvas is like a blank drawing board. The game draws everything on it. -->
+    <canvas id="game" width="800" height="440"></canvas>
+
+    <p><a href="index.html">Back to my homepage</a></p>
+
+    <script>
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      // ============================================================
+      //  THE LEVEL — you can change this to make your own level!
+      //
+      //   .  = empty sky
+      //   #  = ground
+      //   =  = stone platform
+      //   o  = coin
+      //   e  = slime (enemy)
+      //   P  = where Sprout starts
+      //   F  = the finish flag
+      //
+      //  Each letter is one square. Rows can be any length.
+      // ============================================================
+      const levelMap = [
+        "....................................................................................................",
+        "....................................................................................................",
+        "....................................................................................................",
+        "....................................................................................................",
+        "....................................................................................................",
+        ".........oo................oo..........o.....................ooo.....................o..............",
+        "........====..............====........===...................=====...................===...##........",
+        ".....................o........................o........................o................###........",
+        "..P............e................e......................e........................e.......####...F....",
+        "####################...######################...######################...###########################",
+        "####################...######################...######################...###########################",
+      ];
+
+      // ----- Game settings (try changing these numbers!) -----
+      const TILE = 40;        // size of one square, in pixels
+      const GRAVITY = 0.6;    // how fast things fall
+      const RUN_SPEED = 4;    // how fast Sprout runs
+      const JUMP_POWER = 13;  // how high Sprout jumps
+      const SLIME_SPEED = 1;  // how fast the slimes walk
+
+      // ----- Things the game keeps track of -----
+      let tiles, levelWidth, levelHeight;
+      let player, slimes, coins, flag;
+      let score, lives, coinCount, gameState, cameraX;
+      const keys = {};
+
+      // Read the level map and create the player, slimes, coins and flag
+      function loadLevel() {
+        const longest = Math.max(...levelMap.map(row => row.length));
+        tiles = levelMap.map(row => row.padEnd(longest, "."));
+        levelWidth = longest * TILE;
+        levelHeight = tiles.length * TILE;
+
+        slimes = [];
+        coins = [];
+        let startX = TILE, startY = TILE;
+
+        for (let row = 0; row < tiles.length; row++) {
+          for (let col = 0; col < tiles[row].length; col++) {
+            const letter = tiles[row][col];
+            const x = col * TILE;
+            const y = row * TILE;
+
+            if (letter === "P") {
+              startX = x + 5;
+              startY = y + 4;
+            } else if (letter === "e") {
+              slimes.push({ x: x + 2, y: y + 12, w: 36, h: 28, vx: -SLIME_SPEED, vy: 0, alive: true, squish: 0 });
+            } else if (letter === "o") {
+              coins.push({ x: x + 20, y: y + 20, taken: false });
+            } else if (letter === "F") {
+              flag = { x: x + 18, y: y };
+            }
+          }
+        }
+
+        player = { x: startX, y: startY, w: 30, h: 36, vx: 0, vy: 0,
+                   onGround: false, facing: 1, startX: startX, startY: startY, safeTime: 0 };
+      }
+
+      function newGame() {
+        score = 0;
+        lives = 3;
+        coinCount = 0;
+        gameState = "playing";
+        cameraX = 0;
+        loadLevel();
+      }
+
+      // Is the square at this column and row solid (something you can stand on)?
+      function isSolid(col, row) {
+        if (col < 0 || col >= tiles[0].length) return true;   // invisible walls at the edges
+        if (row < 0 || row >= tiles.length) return false;
+        const letter = tiles[row][col];
+        return letter === "#" || letter === "=";
+      }
+
+      // Does a box at this spot touch any solid squares?
+      function touchesSolid(x, y, w, h) {
+        const left = Math.floor(x / TILE);
+        const right = Math.floor((x + w - 1) / TILE);
+        const top = Math.floor(y / TILE);
+        const bottom = Math.floor((y + h - 1) / TILE);
+        for (let row = top; row <= bottom; row++) {
+          for (let col = left; col <= right; col++) {
+            if (isSolid(col, row)) return true;
+          }
+        }
+        return false;
+      }
+
+      // Move something (the player or a slime) and stop it from going through walls.
+      // Gives back true if it bumped into a wall sideways.
+      function moveThing(thing) {
+        let bumpedWall = false;
+
+        // Move left/right
+        thing.x += thing.vx;
+        if (touchesSolid(thing.x, thing.y, thing.w, thing.h)) {
+          if (thing.vx > 0) {
+            thing.x = Math.floor((thing.x + thing.w) / TILE) * TILE - thing.w;
+          } else {
+            thing.x = Math.floor(thing.x / TILE) * TILE + TILE;
+          }
+          bumpedWall = true;
+        }
+
+        // Fall (gravity) and move up/down
+        thing.vy = Math.min(thing.vy + GRAVITY, 15);
+        thing.y += thing.vy;
+        thing.onGround = false;
+        if (touchesSolid(thing.x, thing.y, thing.w, thing.h)) {
+          if (thing.vy > 0) {
+            thing.y = Math.floor((thing.y + thing.h) / TILE) * TILE - thing.h;
+            thing.onGround = true;   // landed on something
+          } else {
+            thing.y = Math.floor(thing.y / TILE) * TILE + TILE;   // bonked head
+          }
+          thing.vy = 0;
+        }
+
+        return bumpedWall;
+      }
+
+      // Are two boxes overlapping?
+      function overlapping(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x &&
+               a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      // Remember the best score (the Trophy page on my website shows it!)
+      function saveBest(won) {
+        try {
+          const best = Number(localStorage.getItem("appleGameBest")) || 0;
+          if (score > best) localStorage.setItem("appleGameBest", score);
+          if (won) localStorage.setItem("appleGameWon", "yes");
+        } catch (e) {}
+      }
+
+      function loseLife() {
+        lives = lives - 1;
+        if (lives <= 0) {
+          gameState = "gameover";
+          saveBest(false);
+          return;
+        }
+        player.x = player.startX;
+        player.y = player.startY;
+        player.vx = 0;
+        player.vy = 0;
+        player.safeTime = 90;   // a moment of blinking where slimes can't hurt you
+      }
+
+      // ===== UPDATE: runs 60 times every second and moves everything =====
+      function update() {
+        if (gameState !== "playing") return;
+
+        // --- Player controls ---
+        player.vx = 0;
+        if (keys["ArrowLeft"] || keys["a"]) { player.vx = -RUN_SPEED; player.facing = -1; }
+        if (keys["ArrowRight"] || keys["d"]) { player.vx = RUN_SPEED; player.facing = 1; }
+
+        const jumpHeld = keys[" "] || keys["ArrowUp"] || keys["w"];
+        if (jumpHeld && player.onGround) {
+          player.vy = -JUMP_POWER;
+        }
+        // Let go of jump early for a small hop
+        if (!jumpHeld && player.vy < -4) {
+          player.vy = -4;
+        }
+
+        moveThing(player);
+        if (player.safeTime > 0) player.safeTime--;
+
+        // Fell into a hole?
+        if (player.y > levelHeight + 100) {
+          loseLife();
+          return;
+        }
+
+        // --- Slimes ---
+        for (const slime of slimes) {
+          if (!slime.alive) {
+            if (slime.squish > 0) slime.squish--;
+            continue;
+          }
+
+          const bumped = moveThing(slime);
+
+          // Turn around at walls, and at the edge of a cliff
+          const lookAheadX = slime.vx > 0 ? slime.x + slime.w + 1 : slime.x - 1;
+          const groundAhead = isSolid(Math.floor(lookAheadX / TILE), Math.floor((slime.y + slime.h + 1) / TILE));
+          if (bumped || (slime.onGround && !groundAhead)) {
+            slime.vx = -slime.vx;
+          }
+
+          // Did Sprout touch this slime?
+          if (overlapping(player, slime)) {
+            const landedOnTop = player.vy > 0 && (player.y + player.h - slime.y) < 18;
+            if (landedOnTop) {
+              slime.alive = false;
+              slime.squish = 30;
+              player.vy = -9;   // bounce off
+              score += 100;
+            } else if (player.safeTime === 0) {
+              loseLife();
+              return;
+            }
+          }
+        }
+
+        // --- Coins ---
+        for (const coin of coins) {
+          if (coin.taken) continue;
+          const dx = (player.x + player.w / 2) - coin.x;
+          const dy = (player.y + player.h / 2) - coin.y;
+          if (Math.abs(dx) < 24 && Math.abs(dy) < 26) {
+            coin.taken = true;
+            coinCount++;
+            score += 10;
+          }
+        }
+
+        // --- Reached the flag? ---
+        if (player.x + player.w > flag.x) {
+          gameState = "win";
+          score += 1000;
+          saveBest(true);
+        }
+
+        // --- Camera follows the player ---
+        cameraX = player.x - 300;
+        cameraX = Math.max(0, Math.min(cameraX, levelWidth - canvas.width));
+      }
+
+      // ===== DRAW: paints the picture on the canvas =====
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Clouds (they move slower than the ground, so they look far away)
+        ctx.fillStyle = "white";
+        for (let i = 0; i < 12; i++) {
+          const cx = i * 260 + 80 - cameraX * 0.4;
+          const cy = 60 + (i % 3) * 35;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 25, cy - 10, 28, 0, Math.PI * 2);
+          ctx.arc(cx + 55, cy, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Everything after this moves with the camera
+        ctx.save();
+        ctx.translate(-Math.round(cameraX), 0);
+
+        // Ground and platforms
+        const firstCol = Math.floor(cameraX / TILE);
+        const lastCol = firstCol + Math.ceil(canvas.width / TILE) + 1;
+        for (let row = 0; row < tiles.length; row++) {
+          for (let col = firstCol; col <= lastCol; col++) {
+            const letter = tiles[row][col];
+            const x = col * TILE;
+            const y = row * TILE;
+            if (letter === "#") {
+              ctx.fillStyle = "#8b5a2b";              // dirt
+              ctx.fillRect(x, y, TILE, TILE);
+              if (!isSolid(col, row - 1)) {
+                ctx.fillStyle = "#4caf50";            // grass on top
+                ctx.fillRect(x, y, TILE, 10);
+              }
+            } else if (letter === "=") {
+              ctx.fillStyle = "#9e9e9e";              // stone
+              ctx.fillRect(x, y, TILE, TILE);
+              ctx.fillStyle = "#c8c8c8";
+              ctx.fillRect(x, y, TILE, 6);
+              ctx.strokeStyle = "#6d6d6d";
+              ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+            }
+          }
+        }
+
+        // Coins
+        for (const coin of coins) {
+          if (coin.taken) continue;
+          ctx.fillStyle = "#ffd84a";
+          ctx.beginPath();
+          ctx.arc(coin.x, coin.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff3b0";
+          ctx.fillRect(coin.x - 2, coin.y - 6, 4, 12);
+        }
+
+        // Flag
+        ctx.fillStyle = "#eeeeee";
+        ctx.fillRect(flag.x, flag.y - 160, 5, 200);
+        ctx.fillStyle = "#ff4fa3";
+        ctx.beginPath();
+        ctx.moveTo(flag.x + 5, flag.y - 160);
+        ctx.lineTo(flag.x + 55, flag.y - 140);
+        ctx.lineTo(flag.x + 5, flag.y - 120);
+        ctx.fill();
+
+        // Slimes
+        for (const slime of slimes) {
+          if (!slime.alive && slime.squish === 0) continue;
+          ctx.fillStyle = "#8e44ad";
+          if (!slime.alive) {
+            ctx.fillRect(slime.x, slime.y + slime.h - 8, slime.w, 8);   // squished flat!
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(slime.x + slime.w / 2, slime.y + slime.h, slime.w / 2, Math.PI, 0);
+          ctx.fill();
+          // eyes
+          ctx.fillStyle = "white";
+          ctx.fillRect(slime.x + 9, slime.y + 8, 7, 9);
+          ctx.fillRect(slime.x + 20, slime.y + 8, 7, 9);
+          ctx.fillStyle = "black";
+          const look = slime.vx > 0 ? 3 : 0;
+          ctx.fillRect(slime.x + 10 + look, slime.y + 11, 3, 4);
+          ctx.fillRect(slime.x + 21 + look, slime.y + 11, 3, 4);
+        }
+
+        // Sprout (the hero!) — blinks after getting hurt
+        const blinking = player.safeTime > 0 && Math.floor(player.safeTime / 6) % 2 === 0;
+        if (!blinking) {
+          const px = player.x, py = player.y;
+          // body
+          ctx.fillStyle = "#2ecc71";
+          ctx.beginPath();
+          ctx.roundRect(px, py, player.w, player.h, 10);
+          ctx.fill();
+          // leaf on top
+          ctx.fillStyle = "#1e8449";
+          ctx.beginPath();
+          ctx.ellipse(px + player.w / 2 + 6, py - 4, 9, 4, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          // eyes look the way Sprout is facing
+          const eyeShift = player.facing === 1 ? 4 : -4;
+          ctx.fillStyle = "white";
+          ctx.fillRect(px + 7 + eyeShift, py + 9, 7, 9);
+          ctx.fillRect(px + 17 + eyeShift, py + 9, 7, 9);
+          ctx.fillStyle = "black";
+          ctx.fillRect(px + 9 + eyeShift + player.facing, py + 12, 3, 4);
+          ctx.fillRect(px + 19 + eyeShift + player.facing, py + 12, 3, 4);
+        }
+
+        ctx.restore();
+
+        // Score board
+        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+        ctx.fillRect(10, 10, 330, 34);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("Score: " + score + "    Coins: " + coinCount + "    Lives: " + lives, 22, 33);
+
+        // Win / game over message
+        if (gameState !== "playing") {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "white";
+          ctx.textAlign = "center";
+          ctx.font = "bold 48px sans-serif";
+          ctx.fillText(gameState === "win" ? "You win! 🎉" : "Game Over", canvas.width / 2, 200);
+          ctx.font = "22px sans-serif";
+          ctx.fillText("Final score: " + score, canvas.width / 2, 245);
+          ctx.fillText("Press Enter to play again", canvas.width / 2, 285);
+        }
+      }
+
+      // ===== KEYBOARD =====
+      document.addEventListener("keydown", function (event) {
+        keys[event.key] = true;
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) {
+          event.preventDefault();   // stop the page from scrolling
+        }
+        if (event.key === "Enter" && gameState !== "playing") {
+          newGame();
+        }
+      });
+      document.addEventListener("keyup", function (event) {
+        keys[event.key] = false;
+      });
+
+      // ===== GAME LOOP: update and draw, over and over =====
+      let lastTime = 0;
+      let timeSaved = 0;
+      function gameLoop(time) {
+        timeSaved += Math.min(time - lastTime, 100);
+        lastTime = time;
+        while (timeSaved >= 1000 / 60) {   // keeps the speed the same on every computer
+          update();
+          timeSaved -= 1000 / 60;
+        }
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      newGame();
+      requestAnimationFrame(gameLoop);
+    </script>
+  </body>
+</html>

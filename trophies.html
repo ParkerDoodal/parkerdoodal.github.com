@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Parker's Trophy Room</title>
+
+    <style>
+      /* Same space background as my homepage */
+      body {
+        margin: 0;
+        padding: 30px 20px;
+        min-height: 100vh;
+        color: #e8f0ff;
+        font-family: "Trebuchet MS", sans-serif;
+        text-align: center;
+        background-color: #05040f;
+        background-image:
+          radial-gradient(1px 1px at 20px 30px, white, transparent),
+          radial-gradient(1px 1px at 120px 80px, white, transparent),
+          radial-gradient(2px 2px at 60px 150px, #9fd8ff, transparent),
+          radial-gradient(1px 1px at 170px 190px, white, transparent),
+          radial-gradient(2px 2px at 90px 220px, white, transparent),
+          radial-gradient(1px 1px at 230px 120px, #ffe14a, transparent),
+          radial-gradient(ellipse at 15% 20%, rgba(155, 92, 255, 0.35), transparent 50%),
+          radial-gradient(ellipse at 85% 60%, rgba(255, 92, 240, 0.25), transparent 50%),
+          radial-gradient(ellipse at 40% 95%, rgba(58, 123, 255, 0.3), transparent 55%);
+        background-size:
+          250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px,
+          100% 100%, 100% 100%, 100% 100%;
+        background-attachment: fixed;
+      }
+
+      h1 {
+        font-size: 52px;
+        margin-bottom: 10px;
+        color: #ffe14a;
+        text-shadow: 0 0 10px #ffb000, 0 0 30px #ff8a00;
+      }
+
+      h2 {
+        margin-top: 0;
+        color: #ff5cf0;
+        text-shadow: 0 0 12px #ff5cf0;
+      }
+
+      a {
+        color: #4ff3ff;
+      }
+
+      .card {
+        max-width: 620px;
+        margin: 25px auto;
+        padding: 20px;
+        background: rgba(20, 20, 50, 0.7);
+        border: 2px solid #3a7bff;
+        border-radius: 16px;
+        box-shadow: 0 0 20px rgba(58, 123, 255, 0.5);
+      }
+
+      /* The big "X of Y trophies" bar at the top */
+      #totalBar {
+        height: 18px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      #totalFill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #ffb000, #ffe14a);
+        box-shadow: 0 0 12px #ffb000;
+        transition: width 1s;
+      }
+
+      /* Records like "Best score: 5,000" */
+      .records {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .record {
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.07);
+        font-size: 15px;
+        color: #9fb4ff;
+      }
+      .record b {
+        display: block;
+        font-size: 24px;
+        color: #fff;
+      }
+
+      /* Each trophy */
+      .trophies {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .trophy {
+        width: 160px;
+        padding: 12px 8px;
+        border-radius: 12px;
+        border: 2px solid #ffb000;
+        background: rgba(255, 180, 0, 0.12);
+        box-shadow: 0 0 14px rgba(255, 180, 0, 0.4);
+      }
+      .trophy .icon {
+        font-size: 40px;
+      }
+      .trophy .name {
+        font-weight: bold;
+        color: #ffe14a;
+        margin: 4px 0;
+      }
+      .trophy .how {
+        font-size: 13px;
+        color: #c8d4ff;
+      }
+      /* Trophies you haven't won yet look grey and locked */
+      .trophy.locked {
+        border-color: #3a3f70;
+        background: rgba(255, 255, 255, 0.03);
+        box-shadow: none;
+      }
+      .trophy.locked .icon {
+        filter: grayscale(1);
+        opacity: 0.35;
+      }
+      .trophy.locked .name {
+        color: #6c74a8;
+      }
+
+      .play {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 8px 18px;
+        font-weight: bold;
+        color: white;
+        text-decoration: none;
+        background: linear-gradient(#ff5cf0, #9b5cff);
+        border-radius: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🏆 My Trophy Room 🏆</h1>
+    <p>Here are the best scores and trophies from all my games!</p>
+    <p><a href="index.html">← Back to my website</a></p>
+
+    <div class="card">
+      <h2 id="totalText">Trophies</h2>
+      <div id="totalBar"><div id="totalFill"></div></div>
+    </div>
+
+    <!-- The game cards get added here by the code below -->
+    <div id="games"></div>
+
+    <p style="color:#9fb4ff;font-size:14px">
+      Your scores are saved in this browser, so each computer has its own trophies.
+    </p>
+
+    <script>
+      // Reads a saved number (or 0 if there isn't one yet)
+      function saved(name) {
+        return Number(localStorage.getItem(name)) || 0;
+      }
+      let island = JSON.parse(localStorage.getItem("voidIslandTrophies") || "{}");
+      let planetsVisited = (island.planets || []).length;
+
+      // ---------------------------------------------------------------
+      //  ALL MY GAMES AND THEIR TROPHIES
+      //  To add a trophy: copy a line and change the words and the rule!
+      // ---------------------------------------------------------------
+      // Coral City saves everything in one box called "coralCity"
+      const coral = JSON.parse(localStorage.getItem("coralCity") || "{}");
+
+      const GAMES = [
+        {
+          name: "Guess My Number", link: "index.html",
+          records: [
+            ["Fewest tries", saved("guessBest") || "—"],
+            ["Times won", saved("guessWins")],
+          ],
+          trophies: [
+            ["🔢", "Mind Reader", "Guess the number", saved("guessWins") >= 1],
+            ["🍀", "Lucky Guess", "Get it on the first try", saved("guessBest") === 1],
+            ["🧠", "Number Ninja", "Win 10 times", saved("guessWins") >= 10],
+          ],
+        },
+        {
+          name: "Apple Game", link: "game.html",
+          records: [
+            ["Best score", saved("appleGameBest").toLocaleString()],
+          ],
+          trophies: [
+            ["🚩", "Flag Finder", "Reach the flag", localStorage.getItem("appleGameWon") === "yes"],
+            ["🟢", "Slime Stomper", "Score 1,400 points", saved("appleGameBest") >= 1400],
+            ["🌟", "Perfect Run", "Get every coin and slime (1,520)", saved("appleGameBest") >= 1520],
+          ],
+        },
+        {
+          name: "Nova Blaster", link: "space.html",
+          records: [
+            ["High score", saved("novaBlasterHigh").toLocaleString()],
+          ],
+          trophies: [
+            ["🚀", "Space Cadet", "Score 1,000 points", saved("novaBlasterHigh") >= 1000],
+            ["✈️", "Ace Pilot", "Score 5,000 points", saved("novaBlasterHigh") >= 5000],
+            ["🌌", "Galaxy Hero", "Score 10,000 points", saved("novaBlasterHigh") >= 10000],
+          ],
+        },
+        {
+          name: "Void Island", link: "island.html",
+          records: [
+            ["Planets visited", planetsVisited + " / 6"],
+          ],
+          trophies: [
+            ["🛸", "First Flight", "Fly a rocket to another planet", island.flight === true],
+            ["🪐", "Planet Hopper", "Visit 3 planets", planetsVisited >= 3],
+            ["🌍", "Space Explorer", "Visit every planet", island.explorer === true],
+            ["☀️", "Sun Walker", "Land on the Sun", island.sun === true],
+          ],
+        },
+        {
+          name: "Newtown: Fight and Survive", link: "fps.html",
+          records: [
+            ["Best score", saved("newtownBest").toLocaleString()],
+            ["Best wave", saved("newtownBestWave") || "—"],
+            ["Robots blasted", saved("newtownKills").toLocaleString()],
+          ],
+          trophies: [
+            ["🛡️", "Survivor", "Reach wave 3", saved("newtownBestWave") >= 3],
+            ["👑", "Boss Buster", "Beat the Titan Core (wave 6)", saved("newtownBestWave") >= 6],
+            ["🤖", "Robot Smasher", "Blast 100 robots in total", saved("newtownKills") >= 100],
+            ["🔥", "Legend", "Reach wave 10", saved("newtownBestWave") >= 10],
+          ],
+        },
+        {
+          name: "Coral City", link: "city.html",
+          records: [
+            ["Money", "$" + (coral.money ?? 0).toLocaleString()],
+            ["Best race time", coral.bestRace ? coral.bestRace + "s" : "—"],
+            ["Robbers stopped", coral.robbers || 0],
+            ["Stars found", (coral.stars || []).length + " / 25"],
+          ],
+          trophies: [
+            ["🍕", "Pizza Pro", "Deliver 10 pizzas", (coral.deliveries || 0) >= 10],
+            ["🚕", "Taxi Star", "Give 10 taxi rides", (coral.rides || 0) >= 10],
+            ["🥇", "Speed Racer", "Win gold in the street race (under 70s)", coral.bestRace > 0 && coral.bestRace < 70],
+            ["🚨", "City Hero", "Stop 3 robberies", (coral.heists || 0) >= 3],
+            ["🛹", "Stunt Master", "Do 15 stunt jumps", (coral.stunts || 0) >= 15],
+            ["⭐", "Star Hunter", "Find all 25 stars", (coral.stars || []).length >= 25],
+            ["🏎️", "Car Collector", "Buy every car in the garage", (coral.cars || []).length >= 5],
+          ],
+        },
+      ];
+
+      // ---------------------------------------------------------------
+      //  BUILD THE PAGE
+      // ---------------------------------------------------------------
+      let won = 0, total = 0;
+      for (let game of GAMES) {
+        let card = document.createElement("div");
+        card.className = "card";
+
+        let html = "<h2>" + game.name + "</h2><div class='records'>";
+        for (let [label, value] of game.records) {
+          html += "<div class='record'><b>" + value + "</b>" + label + "</div>";
+        }
+        html += "</div><div class='trophies'>";
+        for (let [icon, name, how, unlocked] of game.trophies) {
+          total++;
+          if (unlocked) won++;
+          html += "<div class='trophy " + (unlocked ? "" : "locked") + "'>" +
+                  "<div class='icon'>" + icon + "</div>" +
+                  "<div class='name'>" + (unlocked ? name : "🔒 " + name) + "</div>" +
+                  "<div class='how'>" + how + "</div></div>";
+        }
+        html += "</div><a class='play' href='" + game.link + "'>Play " + game.name + "</a>";
+
+        card.innerHTML = html;
+        document.getElementById("games").appendChild(card);
+      }
+
+      document.getElementById("totalText").textContent = "🏆 " + won + " of " + total + " trophies won!";
+      setTimeout(() => {
+        document.getElementById("totalFill").style.width = (100 * won / total) + "%";
+      }, 200);
+    </script>
+  </body>
+</html>
