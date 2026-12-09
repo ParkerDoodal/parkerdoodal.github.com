@@ -3,6 +3,7 @@
   <head>
     <title>Void Island</title>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <style>
       * { box-sizing: border-box; }
       body {
@@ -220,6 +221,65 @@
       .recipe button:disabled { opacity: 0.35; cursor: default; transform: none; }
       #cursorItem { position: fixed; pointer-events: none; z-index: 50; }
       #cursorItem .slot { background: none; border-color: transparent; }
+
+      /* ---------- iPad / touch screen controls (only shown on touch screens) ---------- */
+      body { -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      #touchUI, .touchOnly { display: none; }
+      body.touch { touch-action: manipulation; }
+      body.touch #game, body.touch #touchUI, body.touch #hud { touch-action: none; }
+      body.touch #inventory, body.touch .alist { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+      body.touch .touchOnly { display: block; }
+      body.touch .controls { display: none; }
+      body.touch #touchUI { display: block; position: fixed; inset: 0; z-index: 2; }
+      body.touch #touchUI.off { display: none; }
+      body.touch #hud { z-index: 3; }
+      body.touch .screen, body.touch #inventory { z-index: 10; }
+      body.touch #hotbar .slot { width: 56px; height: 56px; }
+      body.touch #hotbar .slot img { width: 44px; height: 44px; }
+      .tbtn {
+        position: absolute; width: 80px; height: 80px; border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: rgba(20, 20, 40, 0.38); border: 3px solid rgba(255, 255, 255, 0.55);
+        color: white; font-family: inherit; font-size: 28px; line-height: 1; text-shadow: 0 0 3px #000;
+        touch-action: none; -webkit-user-select: none; user-select: none;
+      }
+      .tbtn small { font-size: 11px; font-weight: bold; margin-top: 3px; letter-spacing: 0.5px; }
+      .tbtn.down { background: rgba(255, 225, 74, 0.45); border-color: #ffe14a; }
+      .tbtn.on { border-color: #5cff7a; background: rgba(92, 255, 122, 0.3); }
+      .tbtn.idle { opacity: 0.35; }
+      .tbtn.small { width: 64px; height: 64px; font-size: 24px; border-radius: 16px; }
+      .tbtn.hidden { display: none; }
+      #tJump  { right: 20px;  bottom: 20px;  width: 92px; height: 92px; }
+      #tBreak { right: 126px; bottom: 22px; }
+      #tPlace { right: 26px;  bottom: 126px; }
+      #tFly   { right: 124px; bottom: 124px; width: 68px; height: 68px; font-size: 22px; }
+      #tDown  { right: 30px;  bottom: 222px; width: 68px; height: 68px; font-size: 22px; }
+      #tPause { right: 12px;  top: 12px; }
+      #tBag   { right: 88px;  top: 12px; }
+      #tFire  { right: 20px;  bottom: 20px; width: 92px; height: 92px; }
+      #tTurbo { right: 126px; bottom: 22px; }
+      #tRollL { right: 124px; bottom: 124px; width: 68px; height: 68px; font-size: 22px; }
+      #tRollR { right: 30px;  bottom: 126px; width: 68px; height: 68px; font-size: 22px; }
+      /* the thumb stick: a ring with a knob, appears where your thumb lands */
+      #stick {
+        position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.5); background: rgba(20, 20, 40, 0.25); pointer-events: none;
+      }
+      #stickKnob {
+        position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px;
+        border-radius: 50%; background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 6px #000;
+      }
+      #stickHint {
+        position: absolute; left: 70px; bottom: 150px; color: rgba(255, 255, 255, 0.7); font-size: 14px;
+        text-shadow: 0 0 3px #000; pointer-events: none;
+      }
+      .tinvbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
+      .tinvbar .btn { margin: 0; padding: 10px 18px; font-size: 16px; min-height: 48px; }
+      .tinvbar .btn.picked { background: linear-gradient(#ffe14a, #ff9a2b); color: #3a2400; box-shadow: 0 4px 0 #9a5a10; }
+      .tinvbar .closeBtn { margin-left: auto; background: linear-gradient(#ff6a7a, #c4203a); box-shadow: 0 4px 0 #7a1020; }
+      #touchUI.inSpace .play, #touchUI:not(.inSpace) .space { display: none; }
+      body.touch #spaceHint, body.touch #spaceHud { pointer-events: none; }
+      .touchHelp { font-size: 15px; background: rgba(0, 0, 0, 0.3); padding: 10px 22px; border-radius: 12px; max-width: 640px; }
     </style>
   </head>
   <body>
@@ -245,6 +305,23 @@
     <div id="fade"></div>
     <div id="heatGlow"></div>
     <div id="heatBar" class="hidden"></div>
+
+    <!-- Touch controls for iPads (hidden on computers) -->
+    <div id="touchUI" class="off">
+      <div id="stick" class="hidden"><div id="stickKnob"></div></div>
+      <div id="stickHint">👈 Left thumb: move &nbsp; • &nbsp; Right thumb: look 👉</div>
+      <div class="tbtn small" id="tPause">⏸️</div>
+      <div class="tbtn small play" id="tBag">🎒</div>
+      <div class="tbtn play" id="tJump">⬆️<small>JUMP</small></div>
+      <div class="tbtn play" id="tBreak">⛏️<small>BREAK</small></div>
+      <div class="tbtn play" id="tPlace">🧱<small>PLACE</small></div>
+      <div class="tbtn play hidden" id="tFly">✈️<small>FLY</small></div>
+      <div class="tbtn play hidden" id="tDown">⬇️<small>DOWN</small></div>
+      <div class="tbtn space" id="tFire">💥<small>FIRE</small></div>
+      <div class="tbtn space" id="tTurbo">🔥<small>TURBO</small></div>
+      <div class="tbtn space" id="tRollL">⟲<small>ROLL</small></div>
+      <div class="tbtn space" id="tRollR">⟳<small>ROLL</small></div>
+    </div>
 
     <!-- Start menu -->
     <div id="menu" class="screen">
@@ -273,6 +350,9 @@
         <span><b>1-9</b> or <b>scroll</b> pick item</span> <span><b>E</b> inventory &amp; crafting</span>
         <span><b>Double-tap Space</b> fly (creative)</span> <span><b>Esc</b> pause</span>
       </div>
+      <p class="touchOnly touchHelp">📱 <b>iPad:</b> left thumb drags to walk (push far to run) • right thumb drags to look •
+        aim with the <b>+</b> in the middle, then tap ⛏️ to break and 🧱 to place (hold to keep going) •
+        tap the hotbar to pick an item • 🎒 for inventory &amp; crafting • ✈️ to fly in creative</p>
       <p><a href="index.html">Back to my homepage</a></p>
     </div>
 
@@ -333,7 +413,11 @@
       const WORLD_SIZE = 1000;       // the Giant World is this many blocks wide
       const WORLD_HEIGHT = 64;       // how tall the world is
       const SEA_LEVEL = 24;          // how high the oceans come up
-      const RENDER_DISTANCE = 7;     // how far you can see (in 16-block chunks)
+      // Is this an iPad / phone? (iPads sometimes pretend to be a Mac, so we also count their touch points.)
+      // Add ?touch=1 to the web address to try the touch controls on a computer.
+      const IS_TOUCH = /[?&]touch=1/.test(location.search) || matchMedia("(pointer: coarse)").matches ||
+                       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const RENDER_DISTANCE = IS_TOUCH ? 5 : 7;     // how far you can see (in 16-block chunks) — a bit less on iPads so it runs smooth
       const DAY_LENGTH = 480;        // seconds for one whole day + night
       const CHUNK = 16;              // the world is built in 16x16 pieces
       const REACH = 6;               // how far away you can break/place
@@ -393,8 +477,8 @@
       //  3D SETUP
       // =====================================================================
       const canvas = document.getElementById("game");
-      const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !IS_TOUCH });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_TOUCH ? 1.5 : 2));   // fewer pixels on iPads = smoother
       renderer.autoClear = false;
 
       const scene = new THREE.Scene();
@@ -2135,6 +2219,20 @@
       let chosenWorld = "big";   // what's picked on the menu
       let inventoryOpen = false;
       let locked = false;
+      let touchMode = false;                  // true when playing with fingers on an iPad
+      const touchStick = { x: 0, y: 0, run: false };   // the left thumb stick (-1 to 1)
+      let touchInvMode = "all";               // iPad inventory: "all", "half" or "quick" (like right-click / shift-click)
+
+      // On an iPad: run fn when a finger presses el. (Computers keep using their mouse handlers.)
+      let lastTouchPress = 0;
+      function onTouchPress(el, fn) {
+        el.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "touch") return;
+          e.preventDefault();       // stops the pretend "mouse click" Safari sends after a tap
+          e.stopPropagation();
+          fn(e);
+        });
+      }
       const spawnPoint = new THREE.Vector3(32, 30, 32);
       const keys = {};
       const inv = new Array(36).fill(null);   // slots 0-8 are the hotbar, 9-35 are the backpack
@@ -3180,7 +3278,7 @@
         renderHearts();
         document.getElementById("deathReason").textContent = reason;
         show("death");
-        document.exitPointerLock();
+        releasePointer();
       }
 
       function respawn() {
@@ -3227,8 +3325,9 @@
         if (keys.KeyS) wish.sub(forward);
         if (keys.KeyD) wish.add(right);
         if (keys.KeyA) wish.sub(right);
-        if (wish.lengthSq() > 0) wish.normalize();
-        const shift = keys.ShiftLeft || keys.ShiftRight;
+        wish.addScaledVector(forward, touchStick.y).addScaledVector(right, touchStick.x);   // the iPad thumb stick
+        if (wish.lengthSq() > 1) wish.normalize();
+        const shift = keys.ShiftLeft || keys.ShiftRight || (touchStick.run && !player.flying);
         const fast = addonOn("superSpeed") ? 1.8 : 1;
         const gravity = GRAVITY * (addonOn("moonJump") ? 0.35 : 1) * gravityScale();
 
@@ -3493,6 +3592,7 @@
           const s = inv[i];
           const el = slotElement(s ? s.item : null, mode === "survival" && s ? s.count : 0, i === selected, i + 1);
           el.addEventListener("mousedown", (e) => { e.stopPropagation(); selectSlot(i); });
+          onTouchPress(el, () => selectSlot(i));
           bar.appendChild(el);
         }
         const held = inv[selected] ? String(inv[selected].item) : "empty";
@@ -3518,8 +3618,8 @@
         const where = planet ? `${planet.emoji} ${planet.name}` : worldType === "big" ? "Giant World" : "Void Island";
         const sky = weather.amount > 0.5 ? (weather.snow ? "🌨️" : "🌧️") : isNight() ? "🌙" : "☀️";
         const html = mode === "creative"
-          ? `<b>CREATIVE</b> • ${where} • ${sky}${player.flying ? " • ✈️ Flying" : ""} &nbsp;|&nbsp; E: every block &amp; item`
-          : `<b>SURVIVAL</b> • ${where} • ${sky} &nbsp;|&nbsp; E: inventory &amp; crafting`;
+          ? `<b>CREATIVE</b> • ${where} • ${sky}${player.flying ? " • ✈️ Flying" : ""} &nbsp;|&nbsp; ${touchMode ? "🎒" : "E"}: every block &amp; item`
+          : `<b>SURVIVAL</b> • ${where} • ${sky} &nbsp;|&nbsp; ${touchMode ? "🎒" : "E"}: inventory &amp; crafting`;
         if (html !== lastTag) { lastTag = html; $("modeTag").innerHTML = html; }
       }
 
@@ -3604,6 +3704,12 @@
         renderCursor();
       }
 
+      function moveCursorItem(x, y) {     // the stack you're carrying follows the mouse (or your finger)
+        const el = $("cursorItem");
+        el.style.left = (x - 26) + "px";
+        el.style.top = (y - 26) + "px";
+      }
+
       function renderCursor() {
         const el = $("cursorItem");
         el.innerHTML = "";
@@ -3618,7 +3724,15 @@
         const add = (parent, html, cls) => { const d = document.createElement("div"); d.innerHTML = html; if (cls) d.className = cls; parent.appendChild(d); return d; };
 
         if (mode === "creative") {
-          add(panel, `<p class="hint">Click a hotbar slot to choose it, then click any item below to put it there. Right-click a hotbar slot to empty it. Press E to close.</p>`);
+          if (touchMode) {
+            const tbar = add(panel, "", "tinvbar");
+            tbar.innerHTML = `<span class="hint">Tap a hotbar slot, then tap any item below to put it there.</span>
+              <button class="btn" data-act="empty">🗑️ Empty slot</button><button class="btn closeBtn" data-act="close">✖ Close</button>`;
+            tbar.querySelector('[data-act="empty"]').addEventListener("click", () => { inv[selected] = null; sfx.click(); renderHotbar(); });
+            tbar.querySelector('[data-act="close"]').addEventListener("click", closeInventory);
+          } else {
+            add(panel, `<p class="hint">Click a hotbar slot to choose it, then click any item below to put it there. Right-click a hotbar slot to empty it. Press E to close.</p>`);
+          }
           add(panel, `<h3>Your hotbar</h3>`);
           const bar = add(panel, "", "grid");
           for (let i = 0; i < 9; i++) {
@@ -3628,6 +3742,7 @@
               if (e.button === 2) { inv[i] = null; sfx.click(); renderHotbar(); }
               else selectSlot(i);
             });
+            onTouchPress(el, () => selectSlot(i));
             bar.appendChild(el);
           }
           const blocksIn = (cat) => BLOCKS.map((b, i) => i).filter(i => i > 0 && BLOCKS[i].cat === cat && (!BLOCKS[i].addon || addonOn(BLOCKS[i].addon)));
@@ -3662,6 +3777,23 @@
         }
 
         // survival: backpack + hotbar on the left, crafting on the right
+        if (touchMode) {
+          // iPads have no right-click or Shift key, so these buttons pick what a tap does
+          const tbar = add(panel, "", "tinvbar");
+          const modes = [["all", "✋ Move"], ["half", "½ Half / one"], ["quick", "⚡ Quick move"]];
+          for (const [m, label] of modes) {
+            const b = document.createElement("button");
+            b.className = "btn" + (touchInvMode === m ? " picked" : "");
+            b.textContent = label;
+            b.addEventListener("click", () => { touchInvMode = m; sfx.click(); renderInventory(); });
+            tbar.appendChild(b);
+          }
+          const close = document.createElement("button");
+          close.className = "btn closeBtn";
+          close.textContent = "✖ Close";
+          close.addEventListener("click", closeInventory);
+          tbar.appendChild(close);
+        }
         const cols = add(panel, "", "invcols");
         const left = add(cols, "", "invleft");
         const right = add(cols, "", "invright");
@@ -3669,11 +3801,17 @@
         const pack = add(left, "", "grid nine");
         add(left, `<h3>Hotbar</h3>`);
         const bar = add(left, "", "grid nine");
-        add(left, `<p class="hint">Click to pick things up and move them.<br>Right-click: pick up half / drop one.<br>Shift-click: zoom between backpack and hotbar.</p>`);
+        add(left, touchMode
+          ? `<p class="hint">Tap to pick things up, tap again to put them down.<br>½: pick up half / drop one. ⚡: zoom between backpack and hotbar.</p>`
+          : `<p class="hint">Click to pick things up and move them.<br>Right-click: pick up half / drop one.<br>Shift-click: zoom between backpack and hotbar.</p>`);
         for (let i = 0; i < 36; i++) {
           const s = inv[i];
           const el = slotElement(s ? s.item : null, s ? s.count : 0, i === selected, i < 9 ? i + 1 : null);
           el.addEventListener("mousedown", (e) => { e.preventDefault(); clickInventorySlot(i, e.button, e.shiftKey); });
+          onTouchPress(el, (e) => {
+            moveCursorItem(e.clientX, e.clientY);
+            clickInventorySlot(i, touchInvMode === "half" ? 2 : 0, touchInvMode === "quick");
+          });
           (i < 9 ? bar : pack).appendChild(el);
         }
 
@@ -3703,7 +3841,7 @@
         inventoryOpen = true;
         renderInventory();
         show("inventory");
-        document.exitPointerLock();
+        releasePointer();
       }
 
       function closeInventory() {
@@ -3714,12 +3852,20 @@
       }
 
       function lockPointer() {
+        // iPads can't lock the mouse pointer (they don't have one!), so we just pretend it's locked
+        if (touchMode) { locked = true; hide("pause"); return; }
         try {
           const p = canvas.requestPointerLock();
           if (p && p.catch) p.catch(() => { if (state === "playing" && !inventoryOpen && !player.dead) show("pause"); });
         } catch (e) {
           show("pause");
         }
+      }
+
+      // Let go of the mouse (or, on an iPad, stop the touch controls)
+      function releasePointer() {
+        if (touchMode) { locked = false; touchLetGo(); }
+        document.exitPointerLock();
       }
 
       // =====================================================================
@@ -4600,7 +4746,7 @@
           $("loading").textContent = "Pick a world and a mode to start!";
           lockPointer();
           toast(mode === "creative"
-            ? "Press E for every block and item. Double-tap Space to fly!"
+            ? (touchMode ? "Tap 🎒 for every block and item. Tap ✈️ to fly!" : "Press E for every block and item. Double-tap Space to fly!")
             : "Punch trees for wood. Dig for iron & coal to make ammo. Watch out at night!");
           for (const a of MY_ADDONS) { delete a.broken_start; delete a.broken_tick; delete a.broken_breakBlock; delete a.broken_placeBlock; }
           runAddonHook("start");
@@ -4670,12 +4816,194 @@
       document.addEventListener("mouseup", (e) => { mouseHeld[e.button] = false; });
       document.addEventListener("contextmenu", (e) => e.preventDefault());
 
-      document.addEventListener("mousemove", (e) => {
-        if (inventoryOpen) {
-          const el = $("cursorItem");
-          el.style.left = (e.clientX - 26) + "px";
-          el.style.top = (e.clientY - 26) + "px";
+      // =====================================================================
+      //  📱 iPAD TOUCH CONTROLS
+      //  Left thumb: a stick appears wherever you put your thumb — drag it to walk.
+      //  Right thumb: drag anywhere to look around.
+      //  Buttons: ⛏️ break, 🧱 place, ⬆️ jump, ✈️ fly, 🎒 inventory, ⏸️ pause.
+      //  Breaking and placing always happen at the + in the middle of the screen.
+      // =====================================================================
+      const touchUI = $("touchUI");
+      const fingers = new Map();      // each finger on the screen (by pointerId) -> what it's doing
+      let stickFinger = null;         // the finger working the thumb stick
+      const STICK_R = 60;             // how far the knob can move (pixels)
+
+      function enableTouch() {
+        if (touchMode) return;
+        touchMode = true;
+        document.body.classList.add("touch");
+        $("spaceHint").textContent = "👈 Stick: go, brake & turn • 👉 Drag: steer • 💥 lasers • 🔥 turbo • Fly into a planet to land!";
+        lastTag = "";
+        if (inventoryOpen) renderInventory();
+      }
+      if (IS_TOUCH) enableTouch();
+
+      // The very first finger on the screen turns on touch mode (and sound — iPads need a tap first)
+      window.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        lastTouchPress = performance.now();
+        enableTouch();
+        startAudio();
+      }, true);
+      window.addEventListener("touchend", startAudio, { passive: true });
+      // Safari sends a pretend mouse click after each tap — ignore it so nothing happens twice
+      window.addEventListener("mousedown", (e) => {
+        if (touchMode && performance.now() - lastTouchPress < 800) e.stopImmediatePropagation();
+      }, true);
+      // no pinch-zooming the page while playing on an iPad
+      document.addEventListener("gesturestart", (e) => { if (touchMode) e.preventDefault(); });
+
+      // Breaking / placing with a button works just like clicking the mouse
+      function touchAction(button) {
+        if (state !== "playing" || !locked || player.dead) return;
+        mouseHeld[button] = true;
+        actionTimer = 0.3;
+        if (button === 0) primaryAction(); else secondaryAction();
+      }
+
+      function touchPause() {
+        if ((state === "playing" && !inventoryOpen && !player.dead) || state === "space") {
+          releasePointer();
+          show("pause");
         }
+      }
+
+      // What each button does when you press it (down), let go (up), or tap it (tap = let go on it)
+      const TOUCH_BUTTONS = {
+        tJump:  { down: () => keys.Space = true,     up: () => keys.Space = false },
+        tDown:  { down: () => keys.ShiftLeft = true, up: () => keys.ShiftLeft = false },
+        tBreak: { down: () => touchAction(0),        up: () => mouseHeld[0] = false },
+        tPlace: { down: () => touchAction(2),        up: () => mouseHeld[2] = false },
+        tFly:   { down: () => { if (mode === "creative") { player.flying = !player.flying; player.vel.y = 0; renderModeTag(); } } },
+        tBag:   { tap: () => { if (state === "playing" && locked && !player.dead) openInventory(); } },
+        tPause: { tap: touchPause },
+        tFire:  { down: () => mouseHeld[0] = true,   up: () => mouseHeld[0] = false },
+        tTurbo: { down: () => keys.ShiftLeft = true, up: () => keys.ShiftLeft = false },
+        tRollL: { down: () => keys.KeyQ = true,      up: () => keys.KeyQ = false },
+        tRollR: { down: () => keys.KeyE = true,      up: () => keys.KeyE = false },
+      };
+      for (const id in TOUCH_BUTTONS) {
+        const btn = $(id), act = TOUCH_BUTTONS[id];
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (fingers.has(e.pointerId)) return;
+          fingers.set(e.pointerId, { kind: "button", btn, act });
+          btn.classList.add("down");
+          if (act.down) act.down();
+        });
+      }
+
+      // A finger on the empty screen: left side = thumb stick, right side = look around
+      touchUI.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (fingers.has(e.pointerId)) return;
+        if (e.clientX < window.innerWidth * 0.4 && !stickFinger) {
+          stickFinger = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+          fingers.set(e.pointerId, { kind: "stick" });
+          const st = $("stick");
+          st.style.left = e.clientX + "px";
+          st.style.top = e.clientY + "px";
+          show("stick");
+          $("stickHint").style.display = "none";
+          moveStick(e.clientX, e.clientY);
+        } else {
+          fingers.set(e.pointerId, { kind: "look", x: e.clientX, y: e.clientY });
+        }
+      });
+
+      function moveStick(x, y) {
+        let dx = x - stickFinger.x0, dy = y - stickFinger.y0;
+        const len = Math.hypot(dx, dy);
+        if (len > STICK_R) { dx *= STICK_R / len; dy *= STICK_R / len; }
+        $("stickKnob").style.transform = `translate(${dx}px, ${dy}px)`;
+        let sx = dx / STICK_R, sy = -dy / STICK_R;
+        if (Math.hypot(sx, sy) < 0.15) sx = sy = 0;        // a tiny wiggle doesn't count
+        const inSpace = state === "space";
+        touchStick.x = inSpace ? 0 : sx;
+        touchStick.y = inSpace ? 0 : sy;
+        touchStick.run = len > STICK_R * 1.25;             // push past the ring to run
+        // in the spaceship the stick works like the W A S D keys
+        keys.KeyW = inSpace && sy > 0.35;
+        keys.KeyS = inSpace && sy < -0.35;
+        keys.KeyA = inSpace && sx < -0.35;
+        keys.KeyD = inSpace && sx > 0.35;
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        const f = fingers.get(e.pointerId);
+        if (!f) return;
+        if (f.kind === "stick") { moveStick(e.clientX, e.clientY); return; }
+        if (f.kind !== "look") return;
+        const dx = e.clientX - f.x, dy = e.clientY - f.y;
+        f.x = e.clientX; f.y = e.clientY;
+        if (!locked) return;
+        if (state === "space") { rotateShip(-dy * 0.004, -dx * 0.004, 0); return; }
+        if (state !== "playing" || player.dead) return;
+        const sens = zoomed ? 0.0016 : 0.005;
+        player.yaw -= dx * sens;
+        player.pitch -= dy * sens;
+        player.pitch = Math.max(-1.55, Math.min(1.55, player.pitch));
+      });
+
+      function fingerUp(e) {
+        const f = fingers.get(e.pointerId);
+        if (!f) return;
+        fingers.delete(e.pointerId);
+        if (f.kind === "stick") {
+          stickFinger = null;
+          hide("stick");
+          touchStick.x = touchStick.y = 0; touchStick.run = false;
+          keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = false;
+        } else if (f.kind === "button") {
+          f.btn.classList.remove("down");
+          if (f.act.up) f.act.up();
+          // a "tap" only counts if you let go on the button
+          const r = f.btn.getBoundingClientRect();
+          const onIt = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+          if (f.act.tap && onIt && e.type === "pointerup") f.act.tap();
+        }
+      }
+      window.addEventListener("pointerup", fingerUp);
+      window.addEventListener("pointercancel", fingerUp);
+
+      // Let go of everything (when pausing, opening the inventory, dying...)
+      function touchLetGo() {
+        for (const f of fingers.values()) if (f.kind === "button") f.btn.classList.remove("down");
+        fingers.clear();
+        stickFinger = null;
+        hide("stick");
+        touchStick.x = touchStick.y = 0; touchStick.run = false;
+        for (const k of ["Space", "ShiftLeft", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE"]) keys[k] = false;
+        mouseHeld.fill(false);
+      }
+
+      // Every frame: show the right buttons for what you're doing (walking, flying, in space...)
+      let lastPlaceLabel = "", lastBreakLabel = "";
+      function updateTouchUI() {
+        if (!touchMode) return;
+        const on = locked && ((state === "playing" && !inventoryOpen && !player.dead) || state === "space");
+        touchUI.classList.toggle("off", !on);
+        if (!on) { if (fingers.size) touchLetGo(); return; }
+        touchUI.classList.toggle("inSpace", state === "space");
+        $("tFly").classList.toggle("hidden", mode !== "creative");
+        $("tFly").classList.toggle("on", player.flying);
+        $("tDown").classList.toggle("hidden", !player.flying);
+        // the BREAK and PLACE buttons change to match what you're holding
+        const slot = inv[selected], item = slot ? slot.item : null, gun = heldGun();
+        let brk = "⛏️<small>BREAK</small>", plc = "🧱<small>PLACE</small>";
+        let canUse = typeof item === "number" || item === "rocket" || (item !== null && (FOOD[item] || isEgg(item)));
+        if (gun) { brk = "🔫<small>FIRE</small>"; if (GUNS[gun].zoom) { plc = "🎯<small>AIM</small>"; canUse = true; } }
+        else if (item === "rocket") plc = "🚀<small>LAUNCH</small>";
+        else if (item !== null && FOOD[item]) plc = "😋<small>EAT</small>";
+        else if (item !== null && isEgg(item)) plc = "🐣<small>SPAWN</small>";
+        if (brk !== lastBreakLabel) { lastBreakLabel = brk; $("tBreak").innerHTML = brk; }
+        if (plc !== lastPlaceLabel) { lastPlaceLabel = plc; $("tPlace").innerHTML = plc; }
+        $("tPlace").classList.toggle("idle", !canUse);     // faded when the thing in your hand can't be placed or used
+      }
+
+      document.addEventListener("mousemove", (e) => {
+        if (inventoryOpen) moveCursorItem(e.clientX, e.clientY);
         if (locked && state === "space") { rotateShip(-e.movementY * 0.0022, -e.movementX * 0.0022, 0); return; }
         if (!locked || state !== "playing") return;
         const sens = zoomed ? 0.0007 : 0.0022;
@@ -4743,7 +5071,7 @@
 
       function gameLoop(now) {
         requestAnimationFrame(gameLoop);
-        try { frame(now); }
+        try { frame(now); updateTouchUI(); }
         catch (e) {
           reportBug(e);
           try { if (state === "space") renderer.render(spaceScene, spaceCamera); else renderer.render(scene, camera); } catch (e2) {}

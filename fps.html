@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>Newtown: Fight and Survive</title>
 
     <!-- CSS: how the screens and the HUD (health, ammo, score...) LOOK -->
@@ -15,6 +15,10 @@
         color: #e8f0ff;
         font-family: "Trebuchet MS", sans-serif;
         user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;          /* no "copy / save image" bubble on a long press (iPad) */
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;           /* no double-tap zoom */
       }
       #game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
       .hidden { display: none !important; }
@@ -126,6 +130,51 @@
       .stat { font-size: 20px; margin: 4px; }
       .stat b { color: #ffe14a; }
 
+      /* ---------- TOUCH CONTROLS (iPad) — only used when body has the "touch" class ---------- */
+      #game, #touch { touch-action: none; }   /* fingers on the game never scroll or zoom the page */
+      .touchOnly { display: none; }
+      body.touch .touchOnly { display: revert; }
+      body.touch .deskOnly { display: none; }
+      body.touch #hud { z-index: 2; }          /* HUD sits above the touch layer (it lets fingers through) */
+      body.touch .screen { z-index: 3; overflow-y: auto; touch-action: pan-y; justify-content: flex-start; }
+      body.touch .screen > :first-child { margin-top: auto; }   /* centered, but you can still scroll on a small screen */
+      body.touch .screen > :last-child { margin-bottom: auto; }
+      body.touch #healthBox { bottom: auto; top: 180px; width: 220px; }   /* bottom-left is for your thumb */
+      body.touch #ammoBox { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
+      body.touch #slots span { pointer-events: auto; font-size: 16px; padding: 6px 9px !important; }  /* tap a number = pick that gun */
+      #touch { position: fixed; inset: 0; z-index: 1; -webkit-user-select: none; -webkit-touch-callout: none; }
+      #touch .tb {
+        position: absolute; width: 62px; height: 62px; border-radius: 50%; box-sizing: border-box;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-size: 22px; line-height: 1; color: #fff; text-shadow: 0 0 4px #000;
+        background: rgba(20, 16, 50, 0.42); border: 2px solid rgba(79, 243, 255, 0.55);
+        box-shadow: 0 0 10px rgba(58, 123, 255, 0.35);
+      }
+      #touch .tb small { font-size: 10px; font-weight: bold; letter-spacing: 1px; margin-top: 3px; color: #c8d4ff; }
+      #touch .tb.down, #touch .tb.on { background: rgba(79, 243, 255, 0.42); box-shadow: 0 0 18px #4ff3ff; }
+      #tFire { width: 112px !important; height: 112px !important; right: 128px; bottom: 96px; font-size: 40px !important;
+               border-color: rgba(255, 92, 240, 0.85) !important; box-shadow: 0 0 14px rgba(255, 92, 240, 0.5) !important; }
+      #tFire.down { background: rgba(255, 92, 240, 0.45); }
+      #tJump { width: 86px !important; height: 86px !important; right: 24px; bottom: 24px; font-size: 30px !important; }
+      #tAim { width: 76px !important; height: 76px !important; right: 30px; bottom: 134px; font-size: 28px !important; }
+      #tSlide { right: 132px; bottom: 18px; }
+      #tDash { right: 206px; bottom: 18px; }
+      #tHook { right: 256px; bottom: 120px; }
+      #tReload { right: 36px; bottom: 232px; }
+      #tBomb { right: 118px; bottom: 228px; }
+      #tNext { right: 200px; bottom: 228px; }
+      #tPrev { right: 282px; bottom: 200px; }
+      #tPause { width: 52px !important; height: 52px !important; right: 20px; top: 100px; }
+      #tCam { width: 52px !important; height: 52px !important; right: 84px; top: 100px; }
+      /* the move stick: rests in the corner, jumps to wherever your left thumb lands */
+      #stick { position: absolute; left: 110px; top: calc(100% - 120px); width: 130px; height: 130px; margin: -65px 0 0 -65px;
+               border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(79, 243, 255, 0.5); background: rgba(20, 16, 50, 0.3);
+               opacity: 0.45; pointer-events: none; }
+      #stick.active { opacity: 1; }
+      #stick.sprint { border-color: #ffe14a; box-shadow: 0 0 16px #ffb000; }
+      #knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
+              background: rgba(79, 243, 255, 0.55); box-shadow: 0 0 12px #4ff3ff; }
+
       /* Bug box: if something breaks, the error shows up here so you can tell Claude */
       #bug { position: fixed; left: 10px; bottom: 10px; max-width: 60%; background: #b00020; color: #fff; padding: 10px 14px;
              border-radius: 8px; font: 13px monospace; white-space: pre-wrap; z-index: 99; }
@@ -151,7 +200,7 @@
         <div class="label">HEALTH</div>
         <div id="hpNum">100</div>
         <div id="hpBar"><div id="hpFill"></div></div>
-        <div id="nades">💣 x 3 <span style="color:#9fb4ff;font-size:12px">(Q to throw)</span></div>
+        <div id="nades">💣 x 3 <span class="deskOnly" style="color:#9fb4ff;font-size:12px">(Q to throw)</span></div>
       </div>
       <div class="panel" id="ammoBox">
         <div id="gunName">PULSE PISTOL</div>
@@ -162,6 +211,23 @@
       </div>
       <div id="banner"></div>
       <div id="toast"></div>
+    </div>
+
+    <!-- ===== TOUCH CONTROLS (only shows up on an iPad or other touch screen) ===== -->
+    <div id="touch" class="hidden">
+      <div id="stick"><div id="knob"></div></div>
+      <div class="tb" id="tFire" data-t="fire">💥<small>FIRE</small></div>
+      <div class="tb" id="tJump" data-t="jump">⬆<small>JUMP</small></div>
+      <div class="tb" id="tAim" data-t="aim">🎯<small>AIM</small></div>
+      <div class="tb" id="tSlide" data-t="slide">⬇<small>SLIDE</small></div>
+      <div class="tb" id="tDash" data-t="dash">💨<small>DASH</small></div>
+      <div class="tb" id="tHook" data-t="hook">🪝<small>HOOK</small></div>
+      <div class="tb" id="tReload" data-t="reload">🔄<small>RELOAD</small></div>
+      <div class="tb" id="tBomb" data-t="bomb">💣<small>BOMB</small></div>
+      <div class="tb" id="tNext" data-t="next">▶<small>GUN</small></div>
+      <div class="tb" id="tPrev" data-t="prev">◀<small>GUN</small></div>
+      <div class="tb" id="tCam" data-t="cam">👀</div>
+      <div class="tb" id="tPause" data-t="pause">⏸</div>
     </div>
 
     <!-- ===== MAIN MENU ===== -->
@@ -184,10 +250,23 @@
           <button class="opt on" data-gfx="high">✨ Awesome</button>
           <button class="opt" data-gfx="low">⚡ Fast</button>
         </div>
-        <div class="row">Mouse speed: <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></div>
+        <div class="row"><span class="deskOnly">Mouse</span><span class="touchOnly">Look</span> speed: <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></div>
         <div class="row">Best score: <b id="bestTxt">0</b></div>
       </div>
-      <div class="box keys">
+      <div class="box keys touchOnly">
+        <div><b>Left thumb</b> move (push to the edge = sprint!)</div>
+        <div><b>Right thumb</b> drag to look around</div>
+        <div><b>💥 FIRE</b> hold to shoot (slide it to aim too)</div>
+        <div><b>🎯 AIM</b> tap to zoom in, tap again to stop</div>
+        <div><b>⬆ JUMP</b> tap again in the air = double jump!</div>
+        <div><b>⬇ SLIDE</b> slide while running</div>
+        <div><b>💨 DASH</b> super-quick zoom forward</div>
+        <div><b>🪝 HOOK</b> grappling hook (JUMP to let go)</div>
+        <div><b>🔄 / 💣</b> reload / throw pulse bomb</div>
+        <div><b>◀ ▶</b> or tap a number: switch guns</div>
+        <div><b>👀 / ⏸</b> camera / pause</div>
+      </div>
+      <div class="box keys deskOnly">
         <div><b>W A S D</b> move</div>
         <div><b>Mouse</b> look around</div>
         <div><b>Click</b> shoot</div>
@@ -286,7 +365,7 @@
         { name: "BOUNCE LAUNCHER",  model: "launcher", dmg: 140, rate: 0.7,  auto: false, mag: 6,  reserve: 24,       reload: 2.4, spread: 0,     pellets: 0, color: 0x3dffb0, kick: 0.12,  sound: "launcher", lob: true, blast: 4.5, lobSpeed: 24, launch: 27 },
         // melee: true = swing it up close. Swing while running or jumping to LUNGE forward
         { name: "SHOCK BLADE",      model: "blade",    dmg: 85, rate: 0.45,  auto: true,  mag: Infinity, reserve: Infinity, reload: 0.1, spread: 0, pellets: 0, color: 0x9a6bff, kick: 0.05, sound: "blade", melee: true },
-        { name: "ZIP DAGGER",       model: "dagger",   dmg: 42, rate: 0.15,  auto: true,  mag: Infinity, reserve: Infinity, reload: 0.1, spread: 0, pellets: 0, color: 0x3dffd0, kick: 0.03, sound: "dagger", melee: true, swing: 0.14, range: 2.8, lunge: 7, moveBoost: 1.25 },
+        { name: "ZIP DAGGER",       model: "dagger",   dmg: 42, rate: 0.15,  auto: true,  mag: Infinity, reserve: Infinity, reload: 0.1, spread: 0, pellets: 0, color: 0xffd9a0, kick: 0.03, sound: "dagger", melee: true, swing: 0.14, range: 2.8, lunge: 7, moveBoost: 1.25 },
       ];
 
       // Easy / Normal / Hard change how much robots hurt you and how tough they are
@@ -1067,7 +1146,7 @@
         spin() { tone("sawtooth", 120, 420, 0.4, 0.05); },
         launcher() { tone("sine", 260, 120, 0.15, 0.3); noise(0.15, 0.25, 900, 300); },
         blade() { noise(0.18, 0.22, 3000, 9000, "bandpass"); tone("sawtooth", 900, 300, 0.15, 0.05); },
-        dagger() { noise(0.07, 0.16, 5000, 12000, "bandpass"); tone("triangle", 1500, 700, 0.06, 0.04); },
+        dagger() { noise(0.09, 0.14, 2500, 7000, "bandpass"); tone("sine", 3200, 2900, 0.05, 0.025); },
         dash() { noise(0.3, 0.25, 600, 4000, "bandpass"); tone("sine", 300, 900, 0.2, 0.06); },
         slide() { noise(0.45, 0.15, 1200, 400); },
         empty() { tone("square", 1300, 1200, 0.03, 0.08); },
@@ -1414,13 +1493,28 @@
           const ring = part(new THREE.TorusGeometry(0.062, 0.01, 6, 20), lite, 0, 0.03, -0.42, g);
           muzzle.position.set(0, 0.03, -0.48);
         } else if (M === "dagger") {
-          // a short, glowing energy dagger
-          part(new THREE.CylinderGeometry(0.022, 0.024, 0.13, 10), grip, 0, -0.04, 0.02, g).rotation.x = 0.2;
-          part(new THREE.SphereGeometry(0.026, 10, 8), trim, 0, -0.11, 0.035, g);
+          // a real steel dagger: pointy double-edged blade, crossguard, leather grip, round pommel
+          const steel = std(0xd8dde3, 1.0, 0.18, { envMapIntensity: 0.9 });
+          const darkSteel = std(0x6d737c, 1.0, 0.3, { envMapIntensity: 0.6 });
+          const leather = std(0x4a2f1c, 0.0, 0.85);
+          const brass = std(0xb08a4a, 1.0, 0.3, { envMapIntensity: 0.7 });
           spinner = new THREE.Group(); spinner.position.set(0, 0.03, 0); g.add(spinner);
-          part(new THREE.BoxGeometry(0.11, 0.022, 0.04), trim, 0, 0, 0, spinner);
-          const bl = part(new THREE.ConeGeometry(0.034, 0.22, 4), glow(GUNS[i].color, 2.4), 0, 0.12, 0, spinner); bl.scale.z = 0.35;
-          part(new THREE.BoxGeometry(0.006, 0.17, 0.01), glow(0xffffff, 3), 0, 0.1, 0.012, spinner);
+          // blade outline (flat shape), then given thickness with sharp beveled edges
+          const sh = new THREE.Shape();
+          sh.moveTo(-0.019, 0); sh.lineTo(-0.017, 0.15); sh.quadraticCurveTo(-0.012, 0.205, 0, 0.245);
+          sh.quadraticCurveTo(0.012, 0.205, 0.017, 0.15); sh.lineTo(0.019, 0); sh.lineTo(-0.019, 0);
+          const bladeGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0035, bevelSize: 0.005, bevelSegments: 1, curveSegments: 8 });
+          bladeGeo.translate(0, 0.012, -0.001);
+          part(bladeGeo, steel, 0, 0, 0, spinner);
+          // the groove down the middle of the blade (both sides)
+          for (const z of [-0.0042, 0.0042]) part(new THREE.BoxGeometry(0.006, 0.15, 0.001), darkSteel, 0, 0.09, z, spinner);
+          // crossguard with rounded ends
+          part(new THREE.BoxGeometry(0.085, 0.014, 0.02), brass, 0, 0.004, 0, spinner);
+          for (const x of [-0.044, 0.044]) part(new THREE.SphereGeometry(0.012, 10, 8), brass, x, 0.004, 0, spinner);
+          // leather-wrapped handle with little wrap ridges
+          part(new THREE.CylinderGeometry(0.0135, 0.015, 0.1, 12), leather, 0, -0.055, 0, spinner);
+          for (let k = 0; k < 5; k++) part(new THREE.TorusGeometry(0.0145, 0.0022, 6, 14), leather, 0, -0.016 - k * 0.019, 0, spinner).rotation.x = Math.PI / 2;
+          part(new THREE.SphereGeometry(0.019, 12, 10), brass, 0, -0.112, 0, spinner); // pommel
           spinner.rotation.x = -1.2;
           muzzle.position.set(0, 0.2, -0.3);
         } else if (M === "blade") {
@@ -2911,7 +3005,9 @@
       const mouse = { left: false, right: false, fired: false };
       let sensitivity = 1, mdx = 0, mdy = 0;
       const locked = () => document.pointerLockElement === canvas;
+      let touchMode = false; // true on an iPad / touch screen (see TOUCH CONTROLS below)
       function lockPointer() {
+        if (touchMode) return; // iPads can't lock the pointer, and fingers don't need it
         try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
       }
 
@@ -2966,15 +3062,7 @@
         player.pitch = clamp(player.pitch - ry * Math.abs(ry) * lookSpeed * 0.75 * dt, -1.5, 1.5);
         mdx += rx * 8; mdy += ry * 8;
         // aim assist: the look slows down a little when your crosshair is on a robot
-        pad.aimSlow = 1;
-        const eye = camera.getWorldPosition(new V3()), look = new V3(0, 0, -1).applyQuaternion(camera.quaternion);
-        for (const e of enemies) {
-          if (e.hp <= 0) continue;
-          const c = e.pos.clone(); c.y += e.h * 0.5;
-          const to = c.sub(eye), d = to.length();
-          if (d > 120) continue;
-          if (to.normalize().angleTo(look) < Math.atan((e.r + 0.4) / d)) { pad.aimSlow = 0.45; break; }
-        }
+        pad.aimSlow = aimOnRobot() ? 0.45 : 1;
         // triggers
         if (down(PADB.RT)) mouse.left = true;
         if (up(PADB.RT)) { mouse.left = false; mouse.fired = false; }
@@ -2990,6 +3078,19 @@
         if (down(PADB.DOWN)) throwBomb();
         if (down(PADB.LB)) fireHook();
         if (down(PADB.UP)) toggleCamera();
+      }
+
+      // Is the crosshair right on top of a robot? (used for aim assist on controllers and touch)
+      function aimOnRobot() {
+        const eye = camera.getWorldPosition(new V3()), look = new V3(0, 0, -1).applyQuaternion(camera.quaternion);
+        for (const e of enemies) {
+          if (e.hp <= 0) continue;
+          const c = e.pos.clone(); c.y += e.h * 0.5;
+          const to = c.sub(eye), d = to.length();
+          if (d > 120) continue;
+          if (to.normalize().angleTo(look) < Math.atan((e.r + 0.4) / d)) return true;
+        }
+        return false;
       }
 
       document.addEventListener("keydown", (e) => {
@@ -3082,6 +3183,153 @@
         b.addEventListener("click", () => { if (b.dataset.map === MAP) return; localStorage.setItem("newtownMap", b.dataset.map); location.reload(); });
       });
 
+      // =====================================================================
+      //  TOUCH CONTROLS (iPad): left thumb = move stick, right thumb = look,
+      //  buttons on the right. Each finger is tracked by its own pointerId,
+      //  so you can move, look and shoot all at the same time.
+      // =====================================================================
+      const touchEl = $("touch"), stickEl = $("stick"), knobEl = $("knob");
+      const STICK_R = 60;   // how far (in pixels) the stick can be pushed
+      const touch = { lx: 0, ly: 0, sprint: false, aimSlow: 1, stickId: null, sx: 0, sy: 0, looks: new Map(), btns: new Map() };
+      let touchShown = false;
+      function setTouchMode(on) {
+        touchMode = on;
+        document.body.classList.toggle("touch", on);
+        if (!on) resetTouch();
+      }
+      function resetTouch() {
+        touch.lx = touch.ly = 0; touch.sprint = false; touch.stickId = null;
+        if (touch.looks.size) for (const L of touch.looks.values()) if (L.fire) { mouse.left = false; mouse.fired = false; }
+        touch.looks.clear(); touch.btns.clear();
+        stickEl.classList.remove("active", "sprint");
+        stickEl.style.left = stickEl.style.top = "";
+        knobEl.style.transform = "";
+        touchEl.querySelectorAll(".down").forEach((b) => b.classList.remove("down"));
+      }
+      // iPads (and phones) say they have a "coarse" pointer = a finger.
+      // They start in touch mode with Fast graphics, because iPads are not as strong as computers.
+      if (matchMedia("(pointer: coarse)").matches) {
+        setTouchMode(true);
+        setGraphics(false);
+        document.querySelectorAll("[data-gfx]").forEach((x) => x.classList.toggle("on", x.dataset.gfx === "low"));
+      }
+      // Any finger touch turns touch mode on (and wakes up the sound — iPads need a tap for that).
+      // Using a real mouse turns it back off.
+      window.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch" || e.pointerType === "pen") { if (!touchMode) setTouchMode(true); initAudio(); }
+        else if (e.pointerType === "mouse" && touchMode && matchMedia("(any-pointer: fine)").matches) setTouchMode(false);
+      }, true);
+      window.addEventListener("touchend", () => { if (touchMode) initAudio(); });
+      document.addEventListener("gesturestart", (e) => e.preventDefault()); // no pinch-zoom on iPad Safari
+
+      function touchLook(dx, dy) {
+        const s = 0.005 * sensitivity * Math.max(0.2, camera.fov / 80) * touch.aimSlow; // slower when zoomed in, like the mouse
+        player.yaw -= dx * s;
+        player.pitch = clamp(player.pitch - dy * s, -1.5, 1.5);
+        mdx += dx; mdy += dy;
+      }
+      function moveStick(x, y) {
+        let dx = x - touch.sx, dy = y - touch.sy;
+        const d = Math.hypot(dx, dy);
+        if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+        knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+        const k = d < 8 ? 0 : 1; // tiny wiggles don't move you
+        touch.lx = (dx / STICK_R) * k;
+        touch.ly = (dy / STICK_R) * k;
+        touch.sprint = d >= STICK_R * 0.92 && touch.ly < -0.5; // pushed all the way forward = sprint!
+        stickEl.classList.toggle("sprint", touch.sprint);
+      }
+      function pressTouchButton(t) {
+        if (t === "jump") wantJump = true;
+        else if (t === "slide") wantSlide = true;
+        else if (t === "dash") wantDash = true;
+        else if (t === "hook") fireHook();
+        else if (t === "reload") startReload();
+        else if (t === "bomb") throwBomb();
+        else if (t === "next") switchGun((curGun + 1) % GUNS.length);
+        else if (t === "prev") switchGun((curGun - 1 + GUNS.length) % GUNS.length);
+        else if (t === "cam") toggleCamera();
+        else if (t === "pause") pauseGame();
+        else if (t === "aim") {
+          mouse.right = !mouse.right; // tap = zoom in, tap again = zoom out
+          // Bounce Launcher: aiming sets off your grenades in mid-air
+          if (mouse.right && GUNS[curGun].lob) for (const L of lobs) L.life = 0;
+        }
+      }
+      touchEl.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") return;
+        e.preventDefault();
+        initAudio();
+        if (state !== "playing") return;
+        const b = e.target.closest(".tb");
+        if (b) {
+          const t = b.dataset.t;
+          b.classList.add("down");
+          if (t === "fire") {
+            // FIRE: hold to shoot, and slide your finger on it to aim at the same time
+            mouse.left = true;
+            touch.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, fire: true, el: b });
+          } else {
+            touch.btns.set(e.pointerId, b);
+            pressTouchButton(t);
+          }
+          return;
+        }
+        if (touch.stickId === null && e.clientX < innerWidth * 0.45) {
+          // left side: the move stick appears right under your thumb
+          touch.stickId = e.pointerId;
+          touch.sx = e.clientX; touch.sy = e.clientY;
+          stickEl.style.left = e.clientX + "px";
+          stickEl.style.top = e.clientY + "px";
+          stickEl.classList.add("active");
+          moveStick(e.clientX, e.clientY);
+        } else {
+          // right side: drag to look around
+          touch.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, fire: false });
+        }
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (e.pointerId === touch.stickId) { moveStick(e.clientX, e.clientY); return; }
+        const L = touch.looks.get(e.pointerId);
+        if (!L) return;
+        if (state === "playing") touchLook(e.clientX - L.x, e.clientY - L.y);
+        L.x = e.clientX; L.y = e.clientY;
+      });
+      function endTouch(e) {
+        if (e.pointerId === touch.stickId) {
+          touch.stickId = null; touch.lx = touch.ly = 0; touch.sprint = false;
+          stickEl.classList.remove("active", "sprint");
+          stickEl.style.left = stickEl.style.top = ""; knobEl.style.transform = "";
+        }
+        const L = touch.looks.get(e.pointerId);
+        if (L) {
+          if (L.fire) { mouse.left = false; mouse.fired = false; L.el.classList.remove("down"); }
+          touch.looks.delete(e.pointerId);
+        }
+        const b = touch.btns.get(e.pointerId);
+        if (b) { b.classList.remove("down"); touch.btns.delete(e.pointerId); }
+      }
+      window.addEventListener("pointerup", endTouch);
+      window.addEventListener("pointercancel", endTouch);
+      // tap a number in the gun bar to pick that gun
+      $("slots").addEventListener("pointerdown", (e) => {
+        if (!touchMode || state !== "playing") return;
+        const i = [...$("slots").children].indexOf(e.target);
+        if (i >= 0) { e.preventDefault(); switchGun(i); }
+      });
+      // every frame: show the buttons only while playing, light up AIM, and aim assist
+      function updateTouch() {
+        const show = touchMode && state === "playing";
+        if (show !== touchShown) {
+          touchShown = show;
+          touchEl.classList.toggle("hidden", !show);
+          if (!show) resetTouch();
+        }
+        if (!show) return;
+        $("tAim").classList.toggle("on", mouse.right);
+        touch.aimSlow = touch.looks.size && aimOnRobot() ? 0.5 : 1; // looking slows down a bit on a robot
+      }
+
       function resetGame() {
         for (const e of [...enemies]) scene.remove(e.mesh);
         enemies.length = 0;
@@ -3121,6 +3369,7 @@
         for (const k in keys) keys[k] = false;
         mouse.left = mouse.right = mouse.fired = false;
         wantJump = wantDash = wantSlide = false;
+        resetTouch();
       }
       window.addEventListener("blur", clearInput);
       function startGame() {
@@ -3184,14 +3433,14 @@
       // =====================================================================
       let stepT = 0;
       function updatePlayer(dt) {
-        const f = clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - pad.ly, -1, 1);
-        const s = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + pad.lx, -1, 1);
+        const f = clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - pad.ly - touch.ly, -1, 1);
+        const s = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + pad.lx + touch.lx, -1, 1);
         const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
         let wx = -sin * f + cos * s, wz = -cos * f - sin * s;
         const wl = Math.hypot(wx, wz);
         if (wl > 0) { wx /= wl; wz /= wl; }
         const G = GUNS[curGun];
-        const sprinting = (keys.ShiftLeft || keys.ShiftRight || pad.sprint) && f > 0 && !mouse.right && reloadT <= 0;
+        const sprinting = (keys.ShiftLeft || keys.ShiftRight || pad.sprint || touch.sprint) && f > 0 && !mouse.right && reloadT <= 0;
         let speed = sprinting ? SETTINGS.sprintSpeed : SETTINGS.walkSpeed;
         if (mouse.right) speed *= G.scope ? 0.5 : 0.65;
         if (G.spinup && spinK > 0.3) speed *= 0.6; // a heavy spinning minigun slows you down
@@ -3364,6 +3613,7 @@
         lastTime = now;
         time += dt;
         pollPad(dt);
+        updateTouch();
         if (state === "playing") {
           updatePlayer(dt);
           updateGun(dt);

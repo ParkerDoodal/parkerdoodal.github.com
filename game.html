@@ -2,6 +2,7 @@
 <html>
   <head>
     <title>Sprout's Adventure</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <style>
       body {
         background: #222;
@@ -17,11 +18,111 @@
       a {
         color: #ffd84a;
       }
+
+      /* ===== iPad / touch screen mode =====
+         These styles only switch on when the page gets the "touch" class,
+         so the game looks exactly the same on a computer. */
+      #touchControls {
+        display: none;
+      }
+      body.touch {
+        margin: 0;
+        overflow: hidden;
+        position: fixed;
+        inset: 0;
+        touch-action: none;              /* no scrolling or zooming */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;     /* no long-press pop-up menu */
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.touch h1,
+      body.touch p {
+        display: none;
+      }
+      body.touch canvas {
+        display: block;
+        margin: 4px auto 0;
+        touch-action: none;
+      }
+      body.touch #touchControls {
+        display: block;
+      }
+      .touch-btn {
+        position: fixed;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        height: 108px;
+        border-radius: 54px;
+        background: rgba(255, 255, 255, 0.22);
+        border: 3px solid rgba(255, 255, 255, 0.6);
+        color: white;
+        font: bold 26px sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      /* The left/right pad is ONE touch area, so a thumb can slide from ◀ to ▶ */
+      #movePad {
+        left: calc(14px + env(safe-area-inset-left));
+        width: 236px;
+        background: none;
+        border: none;
+        justify-content: space-between;
+      }
+      #movePad span {
+        width: 108px;
+        height: 108px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+        border: 3px solid rgba(255, 255, 255, 0.6);
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+        pointer-events: none;
+      }
+      #jumpBtn {
+        right: calc(14px + env(safe-area-inset-right));
+        width: 128px;
+        height: 128px;
+        border-radius: 50%;
+        background: rgba(255, 216, 74, 0.3);
+      }
+      #movePad span.held,
+      #jumpBtn.held {
+        background: rgba(255, 216, 74, 0.65);
+      }
+      #touchHome {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        font: bold 18px sans-serif;
+        color: #ffd84a;
+      }
+      #touchHint {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(150px + env(safe-area-inset-bottom));
+        background: rgba(0, 0, 0, 0.6);
+        padding: 10px 18px;
+        border-radius: 12px;
+        font: bold 20px sans-serif;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: opacity 1s;
+      }
     </style>
   </head>
   <body>
     <h1>Sprout's Adventure</h1>
-    <p>
+    <p class="keyboard-help">
       Move: Arrow keys or A / D &nbsp;•&nbsp; Jump: Space or Up arrow<br>
       Jump on the slimes, grab the coins, and reach the flag!
     </p>
@@ -30,6 +131,14 @@
     <canvas id="game" width="800" height="440"></canvas>
 
     <p><a href="index.html">Back to my homepage</a></p>
+
+    <!-- Buttons for playing on an iPad. They stay hidden on a computer. -->
+    <div id="touchControls">
+      <div id="movePad" class="touch-btn"><span id="leftBtn">◀</span><span id="rightBtn">▶</span></div>
+      <div id="jumpBtn" class="touch-btn">JUMP</div>
+      <a id="touchHome" href="index.html">🏠 Home</a>
+      <div id="touchHint">◀ ▶ to run &nbsp;•&nbsp; JUMP to hop on slimes!</div>
+    </div>
 
     <script>
       const canvas = document.getElementById("game");
@@ -74,6 +183,9 @@
       let player, slimes, coins, flag;
       let score, lives, coinCount, gameState, cameraX;
       const keys = {};
+      const touchInput = { left: false, right: false, jump: false };   // the iPad buttons
+      let touchMode = false;   // true when playing on a touch screen
+      let endTime = 0;         // when the game ended (so a tap can't restart it by accident)
 
       // Read the level map and create the player, slimes, coins and flag
       function loadLevel() {
@@ -192,6 +304,7 @@
         lives = lives - 1;
         if (lives <= 0) {
           gameState = "gameover";
+          endTime = performance.now();
           saveBest(false);
           return;
         }
@@ -208,10 +321,10 @@
 
         // --- Player controls ---
         player.vx = 0;
-        if (keys["ArrowLeft"] || keys["a"]) { player.vx = -RUN_SPEED; player.facing = -1; }
-        if (keys["ArrowRight"] || keys["d"]) { player.vx = RUN_SPEED; player.facing = 1; }
+        if (keys["ArrowLeft"] || keys["a"] || touchInput.left) { player.vx = -RUN_SPEED; player.facing = -1; }
+        if (keys["ArrowRight"] || keys["d"] || touchInput.right) { player.vx = RUN_SPEED; player.facing = 1; }
 
-        const jumpHeld = keys[" "] || keys["ArrowUp"] || keys["w"];
+        const jumpHeld = keys[" "] || keys["ArrowUp"] || keys["w"] || touchInput.jump;
         if (jumpHeld && player.onGround) {
           player.vy = -JUMP_POWER;
         }
@@ -275,6 +388,7 @@
         // --- Reached the flag? ---
         if (player.x + player.w > flag.x) {
           gameState = "win";
+          endTime = performance.now();
           score += 1000;
           saveBest(true);
         }
@@ -416,7 +530,7 @@
           ctx.fillText(gameState === "win" ? "You win! 🎉" : "Game Over", canvas.width / 2, 200);
           ctx.font = "22px sans-serif";
           ctx.fillText("Final score: " + score, canvas.width / 2, 245);
-          ctx.fillText("Press Enter to play again", canvas.width / 2, 285);
+          ctx.fillText(touchMode ? "Tap to play again" : "Press Enter to play again", canvas.width / 2, 285);
         }
       }
 
@@ -433,6 +547,116 @@
       document.addEventListener("keyup", function (event) {
         keys[event.key] = false;
       });
+
+      // ===== TOUCH SCREEN (iPad) =====
+      const movePad = document.getElementById("movePad");
+      const jumpBtn = document.getElementById("jumpBtn");
+      const touchHint = document.getElementById("touchHint");
+      const movePointers = {};   // each finger on the move pad: -1 = left, 1 = right
+      const jumpPointers = {};   // each finger on the jump button
+
+      // Turn on touch mode: show the buttons and make the game fill the screen
+      function startTouchMode() {
+        if (touchMode) return;
+        touchMode = true;
+        document.body.classList.add("touch");
+        fitCanvas();
+        setTimeout(() => { touchHint.style.opacity = 0; }, 7000);
+      }
+
+      // Make the canvas as big as possible, leaving room for the buttons at the bottom
+      function fitCanvas() {
+        if (!touchMode) return;
+        const roomForButtons = 150;
+        const roomW = window.innerWidth - 8;                     // 8 = the white border
+        const roomH = window.innerHeight - roomForButtons - 12;
+        const scale = Math.min(roomW / canvas.width, roomH / canvas.height);
+        canvas.style.width = Math.floor(canvas.width * scale) + "px";
+        canvas.style.height = Math.floor(canvas.height * scale) + "px";
+        canvas.style.marginTop = Math.max(4, (roomH - canvas.height * scale) / 2) + "px";
+      }
+      window.addEventListener("resize", fitCanvas);
+
+      // Work out which buttons are being held right now
+      function refreshTouch() {
+        const dirs = Object.values(movePointers);
+        touchInput.left = dirs.includes(-1);
+        touchInput.right = dirs.includes(1);
+        touchInput.jump = Object.keys(jumpPointers).length > 0;
+        document.getElementById("leftBtn").classList.toggle("held", touchInput.left);
+        document.getElementById("rightBtn").classList.toggle("held", touchInput.right);
+        jumpBtn.classList.toggle("held", touchInput.jump);
+      }
+
+      // Left half of the move pad = ◀, right half = ▶
+      function padDirection(event) {
+        const box = movePad.getBoundingClientRect();
+        return event.clientX < box.left + box.width / 2 ? -1 : 1;
+      }
+
+      function holdFinger(element, event) {
+        event.preventDefault();
+        try { element.setPointerCapture(event.pointerId); } catch (e) {}   // keep following this finger
+        touchHint.style.opacity = 0;
+      }
+
+      movePad.addEventListener("pointerdown", function (event) {
+        holdFinger(movePad, event);
+        movePointers[event.pointerId] = padDirection(event);
+        refreshTouch();
+      });
+      movePad.addEventListener("pointermove", function (event) {
+        if (event.pointerId in movePointers) {
+          movePointers[event.pointerId] = padDirection(event);   // slid from ◀ to ▶?
+          refreshTouch();
+        }
+      });
+      jumpBtn.addEventListener("pointerdown", function (event) {
+        holdFinger(jumpBtn, event);
+        jumpPointers[event.pointerId] = true;
+        refreshTouch();
+      });
+
+      // A finger lifted (or the iPad cancelled it): let go of its button
+      function letGo(event) {
+        delete movePointers[event.pointerId];
+        delete jumpPointers[event.pointerId];
+        refreshTouch();
+      }
+      for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        movePad.addEventListener(name, letGo);
+        jumpBtn.addEventListener(name, letGo);
+      }
+      // If the page gets hidden, let go of everything so Sprout doesn't keep running
+      function letGoOfAll() {
+        for (const id in movePointers) delete movePointers[id];
+        for (const id in jumpPointers) delete jumpPointers[id];
+        refreshTouch();
+      }
+      window.addEventListener("blur", letGoOfAll);
+      document.addEventListener("visibilitychange", letGoOfAll);
+
+      // Any tap: turn on touch mode, and tap to play again when the game is over
+      document.addEventListener("pointerdown", function (event) {
+        if (event.pointerType === "touch") startTouchMode();
+        if (touchMode && gameState !== "playing" && performance.now() - endTime > 700) {
+          newGame();
+        }
+      });
+
+      // Stop the iPad from scrolling, zooming or selecting while playing
+      document.addEventListener("touchmove", function (event) {
+        if (touchMode) event.preventDefault();
+      }, { passive: false });
+      document.addEventListener("gesturestart", function (event) { event.preventDefault(); });
+      document.addEventListener("dblclick", function (event) {
+        if (touchMode) event.preventDefault();
+      });
+      document.addEventListener("contextmenu", function (event) {
+        if (touchMode) event.preventDefault();
+      });
+
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) startTouchMode();
 
       // ===== GAME LOOP: update and draw, over and over =====
       let lastTime = 0;

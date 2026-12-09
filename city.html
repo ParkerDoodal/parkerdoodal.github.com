@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Coral City</title>
 
     <!-- CSS: how the screens and the HUD (money, map, speed...) LOOK -->
@@ -70,6 +70,42 @@
       .gcar .sw { height: 22px; border-radius: 8px; margin: 8px 0; }
       .gcar small { color: #cde; }
       .gcar button { font-size: 16px; padding: 8px 18px; }
+      /* ---------- TOUCH CONTROLS (only shown on iPads / tablets) ---------- */
+      body.touch, body.touch * { -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      body.touch, body.touch #game { touch-action: none; }
+      body.touch #garage { touch-action: pan-y; overflow-y: auto; justify-content: flex-start; padding: 24px 0; box-sizing: border-box; }
+      #touch { position: fixed; inset: 0; touch-action: none; }
+      #touch .tb {
+        position: absolute; width: 84px; height: 84px; border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: rgba(10, 14, 22, 0.38); border: 3px solid rgba(255, 255, 255, 0.55);
+        color: #fff; font-size: 30px; line-height: 1; text-shadow: 0 2px 3px #000; box-sizing: border-box;
+      }
+      #touch .tb small { font-size: 12px; font-weight: bold; letter-spacing: 1px; margin-top: 3px; }
+      #touch .tb.down { background: rgba(245, 197, 66, 0.55); border-color: #f5c542; transform: scale(0.94); }
+      #touch .tb.ready { border-color: #5cf06a; box-shadow: 0 0 16px #5cf06a; animation: flash 0.9s infinite; }
+      #touch .tb.small { width: 64px; height: 64px; border-radius: 14px; font-size: 28px; }
+      #touch .foot, #touch .car { display: none; }
+      #touch.onFoot .foot, #touch.inCar .car { display: flex; }
+      /* on foot (right thumb) */
+      #tJump { right: 34px; bottom: 150px; width: 104px !important; height: 104px !important; }
+      #tFire { right: 156px; bottom: 136px; }
+      #tPunch { right: 166px; bottom: 240px; }
+      #tAct { right: 46px; bottom: 274px; }
+      /* in a car (right thumb): pedals */
+      #tGas { right: 30px; bottom: 140px; width: 96px !important; height: 132px !important; border-radius: 22px !important; }
+      #tBrake { right: 140px; bottom: 140px; width: 96px !important; height: 104px !important; border-radius: 22px !important; }
+      #tHand { right: 250px; bottom: 140px; }
+      #tNitro { right: 36px; bottom: 290px; }
+      #tHorn { right: 146px; bottom: 262px; }
+      #tExit { right: 250px; bottom: 244px; }
+      /* little buttons at the top left */
+      #tTop { position: absolute; left: 16px; top: 16px; display: flex; gap: 12px; }
+      #tTop .tb { position: static; }
+      /* the floating joystick */
+      #tStick { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.45); background: rgba(10, 14, 22, 0.22); pointer-events: none; opacity: 0.5; }
+      #tStick.on { opacity: 1; }
+      #tKnob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
       #bug { position: fixed; left: 10px; top: 10px; max-width: 60vw; background: #600; color: #fff; padding: 8px; font: 12px monospace; white-space: pre-wrap; z-index: 9; }
     </style>
   </head>
@@ -107,6 +143,28 @@
       <div id="countdown" class="hidden"></div>
     </div>
 
+    <!-- Touch controls for iPads (hidden on computers) -->
+    <div id="touch" class="hidden onFoot">
+      <div id="tStick"><div id="tKnob"></div></div>
+      <div id="tTop">
+        <div class="tb small" id="tPause">⏸</div>
+        <div class="tb small" id="tMute">🔊</div>
+        <div class="tb small hidden" id="tQuit">✖<small>QUIT</small></div>
+      </div>
+      <!-- on foot -->
+      <div class="tb foot" id="tJump">⤒<small>JUMP</small></div>
+      <div class="tb foot" id="tFire">⚡<small>STUN</small></div>
+      <div class="tb foot" id="tPunch">👊<small>PUNCH</small></div>
+      <div class="tb foot" id="tAct">✋<small id="tActTxt">USE</small></div>
+      <!-- driving -->
+      <div class="tb car" id="tGas">▲<small>GAS</small></div>
+      <div class="tb car" id="tBrake">▼<small>BRAKE</small></div>
+      <div class="tb car" id="tHand">🅿️<small>DRIFT</small></div>
+      <div class="tb car" id="tNitro">🔥<small>NITRO</small></div>
+      <div class="tb car" id="tHorn">📯<small>HORN</small></div>
+      <div class="tb car" id="tExit">🚪<small>GET OUT</small></div>
+    </div>
+
     <!-- Main menu -->
     <div id="menu" class="screen">
       <h1 class="title">CORAL <span>CITY</span></h1>
@@ -115,7 +173,14 @@
         <button id="playBtn">▶ PLAY</button>
         <button id="gfxBtn" class="alt">Graphics: Fancy</button>
       </div>
-      <div class="help">
+      <div class="help hidden" id="touchHelp">
+        <b>Left thumb</b> drag anywhere on the left side to walk (push far to run) or steer<br>
+        <b>Right thumb</b> drag to look around &nbsp; buttons: <b>JUMP</b> <b>STUN</b> <b>PUNCH</b> <b>✋ USE</b> (get in cars, open doors)<br>
+        In a car: <b>GAS</b> &nbsp;<b>BRAKE</b> (hold to reverse) &nbsp;<b>DRIFT</b> &nbsp;<b>NITRO</b> &nbsp;<b>HORN</b> &nbsp;<b>GET OUT</b> &nbsp; ⏸ pause, 🔊 sound<br>
+        Drive into the glowing <b>circles</b> for missions: 🍕 Pizza &nbsp;🚕 Taxi &nbsp;🏁 Race &nbsp;🚨 Robbers &nbsp;🔧 Garage<br>
+        Find all 25 ⭐ stars! Crash or take cars and the 🚓 police chase you!
+      </div>
+      <div class="help" id="keysHelp">
         <b>WASD</b> walk / drive &nbsp; <b>Mouse</b> look around (click the game first) &nbsp; <b>E</b> get in / out of a car<br>
         <b>Space</b> jump / handbrake &nbsp; <b>Shift</b> run / nitro &nbsp; <b>Click</b> stun gun &nbsp; <b>F</b> punch &nbsp; <b>H</b> horn<br>
         <b>X</b> quit a mission &nbsp; <b>M</b> sound on / off &nbsp; <b>Esc</b> pause<br>
@@ -205,8 +270,12 @@
       // =====================================================================
       //  RENDERER, CAMERA, GLOW EFFECT
       // =====================================================================
+      // Is this an iPad / tablet? (a finger is the main way to point). "?touch=1" forces it for testing.
+      const urlTouch = new URLSearchParams(location.search).get("touch");
+      const IS_TOUCH = urlTouch === "1" || (urlTouch !== "0" && matchMedia("(pointer: coarse)").matches);
       const gfxWant = new URLSearchParams(location.search).get("gfx") || localStorage.getItem("coralGfx");
-      const GFX = ["fast", "fancy", "ultra"].includes(gfxWant) ? gfxWant : "fancy";
+      // tablets start on "Fast" so the game runs smoothly (you can still pick Fancy in the menu)
+      const GFX = ["fast", "fancy", "ultra"].includes(gfxWant) ? gfxWant : IS_TOUCH ? "fast" : "fancy";
       const fancy = GFX !== "fast", ultra = GFX === "ultra";
       $("gfxBtn").textContent = "Graphics: " + { fast: "Fast", fancy: "Fancy", ultra: "Ultra" }[GFX];
       const canvas = $("game");
@@ -2716,11 +2785,13 @@
       //  CONTROLS
       // =====================================================================
       const keys = {};
+      const tkeys = {}; // buttons held down on the touch screen (same names as keyboard keys)
+      let touchMode = false; // true when playing with fingers (turned on by an iPad or the first touch)
       let mouseDown = false, wantE = false, wantPunch = false;
       let camYaw = 0, camPitch = 0.25, mouseT = 0, shake = 0;
       let state = "menu";
       const locked = () => document.pointerLockElement === canvas;
-      function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+      function lockPointer() { if (touchMode) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
       let wasLocked = false;
       document.addEventListener("pointerlockchange", () => { if (locked()) wasLocked = true; else if (state === "playing" && wasLocked) pauseGame(); });
       addEventListener("keydown", (e) => {
@@ -2735,7 +2806,7 @@
         if (e.code === "KeyP" || e.code === "Escape") pauseGame();
       });
       addEventListener("keyup", (e) => { keys[e.code] = false; if (e.code === "KeyH") sfx.horn(false); });
-      canvas.addEventListener("mousedown", (e) => { if (state !== "playing") return; if (!locked()) lockPointer(); if (e.button === 0) mouseDown = true; });
+      canvas.addEventListener("mousedown", (e) => { if (state !== "playing" || touchMode) return; if (!locked()) lockPointer(); if (e.button === 0) mouseDown = true; });
       addEventListener("mouseup", () => (mouseDown = false));
       addEventListener("mousemove", (e) => {
         if (state !== "playing" || !locked()) return;
@@ -2743,15 +2814,118 @@
         camPitch = clamp(camPitch + e.movementY * 0.0024, -0.3, 1.15);
         mouseT = 1.5;
       });
-      const K_ = (...c) => c.some((k) => keys[k]);
+      const K_ = (...c) => c.some((k) => keys[k] || tkeys[k]);
+
+      // ---------- TOUCH CONTROLS (iPad) ----------
+      // Left side: a joystick that pops up where your thumb lands. Right side: drag to look around.
+      // Buttons press pretend keyboard keys, so the game code works the same for keys and fingers.
+      const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; // x/y go from -1 to 1
+      let touchFire = false; // holding the STUN button
+      const STICK_R = 60;
+      const touches = new Map(); // every finger on the screen: pointerId -> what it is doing
+      const touchUI = $("touch");
+      // what each button does: "hold" buttons press a key while your finger is down, "tap" buttons do one thing
+      const TBTN = {
+        tJump: { hold: "Space" }, tHand: { hold: "Space" }, tGas: { hold: "KeyW" }, tBrake: { hold: "KeyS" }, tNitro: { hold: "ShiftLeft" },
+        tFire: { on: () => (touchFire = true), off: () => (touchFire = false) },
+        tHorn: { on: () => sfx.horn(true), off: () => sfx.horn(false) },
+        tAct: { tap: () => (wantE = true) }, tExit: { tap: () => (wantE = true) }, tPunch: { tap: () => (wantPunch = true) },
+        tPause: { tap: () => pauseGame() }, tMute: { tap: () => toggleMute() }, tQuit: { tap: () => quitMission() },
+      };
+      function useTouch() {
+        if (touchMode) return;
+        touchMode = true;
+        document.body.classList.add("touch");
+        $("touchHelp").classList.remove("hidden"); $("keysHelp").classList.add("hidden");
+        $("nitroBox").firstChild.textContent = "🔥 Nitro ";
+        if (locked()) document.exitPointerLock();
+      }
+      if (IS_TOUCH) useTouch();
+      // iPads only allow sound after a touch, so wake the sound up on every touch
+      function wakeAudio() { if (AC && AC.state !== "running") AC.resume(); }
+      addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") { useTouch(); wakeAudio(); } }, true);
+      addEventListener("touchend", wakeAudio);
+      document.addEventListener("gesturestart", (e) => e.preventDefault()); // no pinch-zoom on iPad
+      function placeStick(x, y) { $("tStick").style.left = x + "px"; $("tStick").style.top = y + "px"; }
+      function moveKnob() { $("tKnob").style.transform = `translate(${stick.x * STICK_R}px, ${stick.y * STICK_R}px)`; }
+      function homeStick() { placeStick(Math.max(300, innerWidth * 0.24), innerHeight - 300); stick.x = stick.y = 0; moveKnob(); $("tStick").classList.remove("on"); }
+      homeStick();
+      touchUI.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try { touchUI.setPointerCapture(e.pointerId); } catch (err) {}
+        const b = e.target.closest(".tb");
+        if (b && TBTN[b.id]) {
+          const t = TBTN[b.id];
+          b.classList.add("down");
+          if (t.hold) tkeys[t.hold] = (tkeys[t.hold] || 0) + 1;
+          if (t.on) t.on();
+          if (t.tap) t.tap();
+          touches.set(e.pointerId, { kind: "btn", b, t });
+        } else if (e.clientX < innerWidth / 2 && stick.id === null) {
+          stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
+          placeStick(e.clientX, e.clientY); moveKnob(); $("tStick").classList.add("on");
+          touches.set(e.pointerId, { kind: "stick" });
+        } else touches.set(e.pointerId, { kind: "look", x: e.clientX, y: e.clientY });
+      });
+      touchUI.addEventListener("pointermove", (e) => {
+        const f = touches.get(e.pointerId);
+        if (!f) return;
+        e.preventDefault();
+        if (f.kind === "stick") {
+          let dx = (e.clientX - stick.ox) / STICK_R, dy = (e.clientY - stick.oy) / STICK_R;
+          const l = Math.hypot(dx, dy);
+          if (l > 1) { dx /= l; dy /= l; }
+          stick.x = dx; stick.y = dy; moveKnob();
+        } else if (f.kind === "look" && state === "playing") {
+          camYaw -= (e.clientX - f.x) * 0.006;
+          camPitch = clamp(camPitch + (e.clientY - f.y) * 0.005, -0.3, 1.15);
+          f.x = e.clientX; f.y = e.clientY;
+          mouseT = 1.5;
+        }
+      });
+      function touchUp(e) {
+        const f = touches.get(e.pointerId);
+        if (!f) return;
+        touches.delete(e.pointerId);
+        if (f.kind === "stick") { stick.id = null; homeStick(); }
+        if (f.kind === "btn") {
+          f.b.classList.remove("down");
+          if (f.t.hold) tkeys[f.t.hold] = Math.max(0, tkeys[f.t.hold] - 1);
+          if (f.t.off) f.t.off();
+        }
+      }
+      touchUI.addEventListener("pointerup", touchUp);
+      touchUI.addEventListener("pointercancel", touchUp);
+      // let go of everything (when the game pauses or the touch buttons hide)
+      function releaseTouches() {
+        for (const id of [...touches.keys()]) touchUp({ pointerId: id });
+        for (const k in tkeys) tkeys[k] = 0;
+        touchFire = false;
+      }
+      // show the right buttons for walking or driving, every frame
+      let tShown = false;
+      function updateTouchUI() {
+        const show = touchMode && state === "playing";
+        if (show !== tShown) { tShown = show; touchUI.classList.toggle("hidden", !show); if (!show) releaseTouches(); }
+        if (!show) return;
+        touchUI.classList.toggle("inCar", !!player.car);
+        touchUI.classList.toggle("onFoot", !player.car);
+        $("tQuit").classList.toggle("hidden", !mission);
+        $("tMute").textContent = muted ? "🔇" : "🔊";
+        $("tAct").classList.toggle("ready", !!promptTxt);
+        const word = /get in|take this car/.test(promptTxt) ? "GET IN" : promptTxt ? "GO" : "USE";
+        if ($("tActTxt").textContent !== word) $("tActTxt").textContent = word;
+      }
+      // "Press E" means "tap the ✋ button" when you play with fingers
+      const touchWords = (t) => (touchMode ? t.replace("Press E", "Tap ✋") : t);
 
       // =====================================================================
       //  HUD HELPERS
       // =====================================================================
       let toastT = 0;
-      function toast(msg, color = "#fff") { const t = $("toast"); t.textContent = msg; t.style.color = color; t.style.opacity = 1; toastT = 2.4; }
+      function toast(msg, color = "#fff") { const t = $("toast"); t.textContent = touchWords(msg); t.style.color = color; t.style.opacity = 1; toastT = 2.4; }
       let promptTxt = "";
-      function setPrompt(t) { if (t !== promptTxt) { promptTxt = t; $("prompt").textContent = t; $("prompt").classList.toggle("hidden", !t); } }
+      function setPrompt(t) { if (t !== promptTxt) { promptTxt = t; $("prompt").textContent = touchWords(t); $("prompt").classList.toggle("hidden", !t); } }
       function hurtFlash() { $("hurt").style.opacity = 1; setTimeout(() => ($("hurt").style.opacity = 0), 120); }
 
       // =====================================================================
@@ -3377,10 +3551,13 @@
       //  UPDATE THE PLAYER EVERY FRAME
       // =====================================================================
       function updateOnFoot(dt) {
-        const f = (K_("KeyW", "ArrowUp") ? 1 : 0) - (K_("KeyS", "ArrowDown") ? 1 : 0);
-        const s = (K_("KeyD") ? 1 : 0) - (K_("KeyA") ? 1 : 0);
+        let f = (K_("KeyW", "ArrowUp") ? 1 : 0) - (K_("KeyS", "ArrowDown") ? 1 : 0);
+        let s = (K_("KeyD") ? 1 : 0) - (K_("KeyA") ? 1 : 0);
         if (!locked()) camYaw += ((K_("ArrowLeft") ? 1 : 0) - (K_("ArrowRight") ? 1 : 0)) * 2.2 * dt;
-        const run = K_("ShiftLeft", "ShiftRight"), spd = run ? 8.5 : 4.6;
+        // touch joystick: push a little to walk, push far to run
+        const stickLen = Math.hypot(stick.x, stick.y);
+        if (stick.id !== null && stickLen > 0.18) { f = -stick.y; s = stick.x; }
+        const run = K_("ShiftLeft", "ShiftRight") || (stick.id !== null && stickLen > 0.85), spd = run ? 8.5 : 4.6;
         const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
         let mx = fx * f + rx * s, mz = fz * f + rz * s;
         const ml = Math.hypot(mx, mz);
@@ -3412,10 +3589,10 @@
         }
         // stun gun & punches
         player.shootCool -= dt; player.aimT -= dt; player.punchT -= dt;
-        if (mouseDown && player.shootCool <= 0) shootStun();
+        if ((mouseDown || touchFire) && player.shootCool <= 0) shootStun();
         if (wantPunch) punch();
         const sp = Math.hypot(player.vx, player.vz);
-        animPerson(player.person, sp, dt, player.punchT > 0 ? "punch" : player.aimT > 0 || mouseDown ? "aim" : null);
+        animPerson(player.person, sp, dt, player.punchT > 0 ? "punch" : player.aimT > 0 || mouseDown || touchFire ? "aim" : null);
         player.person.g.position.set(player.x, player.y, player.z);
         player.person.g.rotation.y = player.h;
         const act = nearDoorAction();
@@ -3429,7 +3606,8 @@
       function updateDriving(dt) {
         const c = player.car;
         const thr = (K_("KeyW", "ArrowUp") ? 1 : 0) - (K_("KeyS", "ArrowDown") ? 1 : 0);
-        const st = (K_("KeyA", "ArrowLeft") ? 1 : 0) - (K_("KeyD", "ArrowRight") ? 1 : 0);
+        let st = (K_("KeyA", "ArrowLeft") ? 1 : 0) - (K_("KeyD", "ArrowRight") ? 1 : 0);
+        if (stick.id !== null && Math.abs(stick.x) > 0.12) st = clamp(-stick.x * 1.25, -1, 1); // touch joystick steers
         const frozen = mission && mission.type === "race" && mission.stage === "count";
         let boost = K_("ShiftLeft", "ShiftRight") && player.nitro > 0 && thr > 0;
         if (boost) player.nitro = Math.max(0, player.nitro - 30 * dt); else player.nitro = Math.min(100, player.nitro + 8 * dt);
@@ -3583,7 +3761,7 @@
             txt = { go: "Go to " + m.where, fight: `Knock out the robbers (${left} left)`, chase: "Ram the getaway van!", final: `Stop the last robbers (${left} left)` }[m.stage];
             tm = m.stage === "chase" ? `Van damage ${Math.round(100 - m.van.hp)}%` : "";
           }
-          $("mText").textContent = txt + "  (X = quit)";
+          $("mText").textContent = txt + (touchMode ? "  (✖ = quit)" : "  (X = quit)");
           $("mTimer").textContent = tm;
         }
         drawMini();
@@ -3741,6 +3919,7 @@
         }
         updateCamera(dt);
         if (state !== "menu") updateHud(dt);
+        updateTouchUI();
         if (fancy) composer.render(); else renderer.render(scene, camera);
       }
       function gameLoop(now) {

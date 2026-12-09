@@ -2,6 +2,7 @@
 <html>
   <head>
     <title>Nova Blaster</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <style>
       body {
         background: #05040f;
@@ -27,6 +28,57 @@
       a {
         color: #ffe14a;
       }
+
+      /* ===== iPad / touch screen mode =====
+         Only switches on when the page gets the "touch" class,
+         so nothing changes on a computer. */
+      #touchButtons {
+        display: none;
+      }
+      body.touch {
+        padding: 0;
+        overflow: hidden;
+        position: fixed;
+        inset: 0;
+        touch-action: none;              /* no scrolling or zooming */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;     /* no long-press pop-up menu */
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.touch h1,
+      body.touch p {
+        display: none;
+      }
+      body.touch canvas {
+        display: block;
+        margin: 0 auto;
+        touch-action: none;
+      }
+      body.touch #touchButtons {
+        display: flex;
+        gap: 12px;
+        position: fixed;
+        top: calc(8px + env(safe-area-inset-top));
+        right: calc(10px + env(safe-area-inset-right));
+      }
+      .touch-btn {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: rgba(58, 123, 255, 0.25);
+        border: 2px solid rgba(79, 243, 255, 0.6);
+        color: #cfe6ff;
+        font-size: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
     </style>
   </head>
   <body>
@@ -36,6 +88,13 @@
     <canvas id="game" width="480" height="640"></canvas>
 
     <p><a href="index.html">Back to my homepage</a></p>
+
+    <!-- Buttons for playing on an iPad. They stay hidden on a computer. -->
+    <div id="touchButtons">
+      <div id="pauseBtn" class="touch-btn">⏸</div>
+      <div id="soundBtn" class="touch-btn">🔊</div>
+      <a id="homeBtn" class="touch-btn" href="index.html">🏠</a>
+    </div>
 
     <script>
       const canvas = document.getElementById("game");
@@ -338,6 +397,10 @@
       let highScore = 0;
       try { highScore = Number(localStorage.getItem("novaBlasterHigh")) || 0; } catch (e) {}
       const keys = {};
+      let touchMode = false;                    // true when playing on a touch screen
+      const touchMove = { dx: 0, dy: 0 };       // how far your finger slid since last frame
+      const steerFingers = {};                  // every finger touching the screen
+      let gameOverAt = 0;                       // the frame when GAME OVER showed up
 
       function newGame() {
         player = { x: W / 2, y: H - 80, cooldown: 0, power: 1, shield: 0, safeTime: 120, lives: START_LIVES, dead: false };
@@ -464,6 +527,7 @@
 
         if (player.dead && --gameOverTimer <= 0) {
           state = "gameover";
+          gameOverAt = frame;
           if (score > highScore) {
             highScore = score;
             try { localStorage.setItem("novaBlasterHigh", highScore); } catch (e) {}
@@ -483,10 +547,20 @@
         player.y = Math.max(60, Math.min(H - 25, player.y + dy * PLAYER_SPEED));
         player.tilt = dx;
 
+        // On an iPad the ship slides along with your finger
+        if (touchMove.dx !== 0 || touchMove.dy !== 0) {
+          player.x = Math.max(20, Math.min(W - 20, player.x + touchMove.dx));
+          player.y = Math.max(60, Math.min(H - 25, player.y + touchMove.dy));
+          player.tilt = Math.sign(touchMove.dx);
+          touchMove.dx = 0;
+          touchMove.dy = 0;
+        }
+        const touchFiring = Object.keys(steerFingers).length > 0;   // auto-fire while touching
+
         if (player.cooldown > 0) player.cooldown--;
         if (player.safeTime > 0) player.safeTime--;
 
-        if (keys["Space"] && player.cooldown === 0) {
+        if ((keys["Space"] || touchFiring) && player.cooldown === 0) {
           const y = player.y - 18;
           bullets.push({ x: player.x, y: y, vx: 0, vy: -10 });
           if (player.power >= 2) {
@@ -710,10 +784,10 @@
           drawParticles();
           ctx.restore();
           drawHud();
-          if (state === "paused") drawMessage("PAUSED", "Press P to keep playing");
+          if (state === "paused") drawMessage("PAUSED", touchMode ? "Tap to keep playing" : "Press P to keep playing");
           if (state === "gameover") {
             const newBest = score > 0 && score >= highScore;
-            drawMessage("GAME OVER", (newBest ? "NEW HIGH SCORE! " : "") + "Score: " + score, "Press Enter to play again");
+            drawMessage("GAME OVER", (newBest ? "NEW HIGH SCORE! " : "") + "Score: " + score, touchMode ? "Tap to play again" : "Press Enter to play again");
           }
         }
 
@@ -919,7 +993,12 @@
 
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 18px 'Courier New', monospace";
-        if (Math.floor(frame / 30) % 2 === 0) ctx.fillText("PRESS ENTER TO START", W / 2, 430);
+        if (Math.floor(frame / 30) % 2 === 0) ctx.fillText(touchMode ? "TAP TO START" : "PRESS ENTER TO START", W / 2, 430);
+        if (touchMode) {
+          ctx.font = "bold 14px 'Courier New', monospace";
+          ctx.fillStyle = "#4ff3ff";
+          ctx.fillText("Drag your finger to fly. You fire by yourself!", W / 2, 456);
+        }
 
         ctx.font = "14px 'Courier New', monospace";
         ctx.fillStyle = "#9fd8ff";
@@ -963,11 +1042,116 @@
         if (event.code === "Enter" && (state === "title" || state === "gameover")) newGame();
         if (event.code === "KeyP" && state === "playing") state = "paused";
         else if (event.code === "KeyP" && state === "paused") state = "playing";
-        if (event.code === "KeyM") muted = !muted;
+        if (event.code === "KeyM") {
+          muted = !muted;
+          document.getElementById("soundBtn").textContent = muted ? "🔇" : "🔊";
+        }
       });
       document.addEventListener("keyup", function (event) {
         keys[event.code] = false;
       });
+
+      // ============================================================
+      //  TOUCH SCREEN (iPad)
+      //  Put a finger anywhere and slide it: the ship slides the same way.
+      //  While a finger is down, the ship fires all by itself.
+      // ============================================================
+      const FINGER_SPEED = 1.3;   // bigger = the ship moves further for each finger slide
+      const pauseBtn = document.getElementById("pauseBtn");
+      const soundBtn = document.getElementById("soundBtn");
+
+      function startTouchMode() {
+        if (touchMode) return;
+        touchMode = true;
+        document.body.classList.add("touch");
+        fitCanvas();
+      }
+
+      // Make the canvas as big as the screen allows (keeping its shape)
+      function fitCanvas() {
+        if (!touchMode) return;
+        const portrait = window.innerHeight > window.innerWidth;
+        const top = portrait ? 84 : 0;                     // room for the buttons on a tall screen
+        const roomW = window.innerWidth - 6;               // 6 = the blue border
+        const roomH = window.innerHeight - top - 6;
+        const scale = Math.min(roomW / W, roomH / H);
+        canvas.style.width = Math.floor(W * scale) + "px";
+        canvas.style.height = Math.floor(H * scale) + "px";
+        canvas.style.marginTop = (top + Math.max(0, (roomH - H * scale) / 2)) + "px";
+      }
+      window.addEventListener("resize", fitCanvas);
+
+      // iPads only allow sound after you touch the screen
+      function wakeUpSound() {
+        startAudio();
+        if (audio && audio.state === "suspended") audio.resume();
+      }
+
+      document.addEventListener("pointerdown", function (event) {
+        if (event.pointerType === "touch") startTouchMode();
+        if (!touchMode) return;
+        wakeUpSound();
+        if (event.target.closest(".touch-btn")) return;   // the buttons do their own thing
+        event.preventDefault();
+
+        // Tapping starts, restarts or un-pauses the game
+        if (state === "title") newGame();
+        else if (state === "gameover" && frame - gameOverAt > 30) newGame();
+        else if (state === "paused") state = "playing";
+
+        steerFingers[event.pointerId] = { x: event.clientX, y: event.clientY };
+      });
+
+      document.addEventListener("pointermove", function (event) {
+        const finger = steerFingers[event.pointerId];
+        if (!finger) return;
+        if (state === "playing") {
+          const scale = W / canvas.getBoundingClientRect().width;   // screen pixels -> game pixels
+          touchMove.dx += (event.clientX - finger.x) * scale * FINGER_SPEED;
+          touchMove.dy += (event.clientY - finger.y) * scale * FINGER_SPEED;
+        }
+        finger.x = event.clientX;
+        finger.y = event.clientY;
+      });
+
+      function fingerUp(event) {
+        delete steerFingers[event.pointerId];
+        if (touchMode) wakeUpSound();   // iPads count lifting your finger as "allowed to play sound"
+      }
+      document.addEventListener("pointerup", fingerUp);
+      document.addEventListener("pointercancel", fingerUp);
+      function letGoOfAll() {
+        for (const id in steerFingers) delete steerFingers[id];
+        touchMove.dx = 0;
+        touchMove.dy = 0;
+      }
+      window.addEventListener("blur", letGoOfAll);
+      document.addEventListener("visibilitychange", letGoOfAll);
+
+      pauseBtn.addEventListener("pointerdown", function (event) {
+        event.preventDefault();
+        if (state === "playing") state = "paused";
+        else if (state === "paused") state = "playing";
+      });
+      soundBtn.addEventListener("pointerdown", function (event) {
+        event.preventDefault();
+        muted = !muted;
+        soundBtn.textContent = muted ? "🔇" : "🔊";
+      });
+
+      // Stop the iPad from scrolling, zooming or selecting while playing
+      document.addEventListener("touchmove", function (event) {
+        if (touchMode) event.preventDefault();
+      }, { passive: false });
+      document.addEventListener("gesturestart", function (event) { event.preventDefault(); });
+      document.addEventListener("dblclick", function (event) {
+        if (touchMode) event.preventDefault();
+      });
+      document.addEventListener("contextmenu", function (event) {
+        if (touchMode) event.preventDefault();
+      });
+
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) startTouchMode();
 
       // ============================================================
       //  GAME LOOP
