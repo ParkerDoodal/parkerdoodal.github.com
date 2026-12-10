@@ -110,6 +110,23 @@
                text-shadow: 0 0 10px #4ff3ff, 0 0 30px #3a7bff, 0 0 60px #9b5cff; }
       .title span { color: #ff5cf0; text-shadow: 0 0 10px #ff5cf0, 0 0 30px #ff5cf0; }
       .sub { font-size: 20px; color: #9fd8ff; margin: 6px 0 22px; }
+      /* the G gun menu */
+      #guns { overflow-y: auto; justify-content: flex-start; padding: 20px 0; background: rgba(5, 4, 15, 0.82); }
+      .gunbox { max-width: 94vw; }
+      .glabel { text-align: left; color: #9fd8ff; font-weight: bold; margin-bottom: 8px; }
+      .gunList { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 70px; }
+      .gunbox.over { border-color: #ff5cf0; box-shadow: 0 0 20px #ff5cf0; }
+      .gcard { width: 128px; background: rgba(8, 10, 30, 0.9); border: 2px solid #3a3f70; border-radius: 12px; padding: 8px 6px;
+               cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; position: relative; }
+      .gcard.cur { border-color: #4ff3ff; box-shadow: 0 0 10px #4ff3ff; }
+      .gcard.drag { opacity: 0.75; z-index: 5; cursor: grabbing; box-shadow: 0 8px 24px #000; }
+      .gcard.over { border-color: #ff5cf0; box-shadow: 0 0 12px #ff5cf0; }
+      .gcard .gk { position: absolute; top: 4px; left: 8px; color: #ffe14a; font-weight: bold; }
+      .gcard .gn { font-weight: bold; font-size: 13px; margin: 14px 0 4px; min-height: 32px; }
+      .gcard .gs { font-size: 11px; color: #9fb4ff; }
+      .gcard .gb { margin-top: 6px; display: flex; justify-content: center; gap: 4px; }
+      .gcard .gb button { padding: 4px 9px; margin: 0; font-size: 13px; }
+      #gunOff .gcard { opacity: 0.7; }
       .box { background: rgba(20, 16, 50, 0.75); border: 1px solid rgba(79, 243, 255, 0.45); border-radius: 16px;
              box-shadow: 0 0 20px rgba(58, 123, 255, 0.4); padding: 16px 26px; margin: 8px; }
       button, .btn {
@@ -166,6 +183,7 @@
       #tPrev { right: 282px; bottom: 200px; }
       #tPause { width: 52px !important; height: 52px !important; right: 20px; top: 100px; }
       #tCam { width: 52px !important; height: 52px !important; right: 84px; top: 100px; }
+      #tGuns { width: 52px !important; height: 52px !important; right: 148px; top: 100px; }
       /* the move stick: rests in the corner, jumps to wherever your left thumb lands */
       #stick { position: absolute; left: 110px; top: calc(100% - 120px); width: 130px; height: 130px; margin: -65px 0 0 -65px;
                border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(79, 243, 255, 0.5); background: rgba(20, 16, 50, 0.3);
@@ -228,6 +246,7 @@
       <div class="tb" id="tPrev" data-t="prev">◀<small>GUN</small></div>
       <div class="tb" id="tCam" data-t="cam">👀</div>
       <div class="tb" id="tPause" data-t="pause">⏸</div>
+      <div class="tb" id="tGuns" data-t="guns">🎒</div>
     </div>
 
     <!-- ===== MAIN MENU ===== -->
@@ -245,6 +264,7 @@
         <div class="row">Map:
           <button class="opt" data-map="hills">🌄 Newtown Hills</button>
           <button class="opt" data-map="arena">🏟️ Sky Arena</button>
+          <button class="opt" data-map="range">🎯 Practice Range</button>
         </div>
         <div class="row">Graphics:
           <button class="opt on" data-gfx="high">✨ Awesome</button>
@@ -265,6 +285,7 @@
         <div><b>🔄 / 💣</b> reload / throw pulse bomb</div>
         <div><b>◀ ▶</b> or tap a number: switch guns</div>
         <div><b>👀 / ⏸</b> camera / pause</div>
+        <div><b>🎒</b> your guns: move them around or take them out</div>
       </div>
       <div class="box keys deskOnly">
         <div><b>W A S D</b> move</div>
@@ -276,8 +297,9 @@
         <div><b>C</b> slide (while running)</div>
         <div><b>E</b> dash</div>
         <div><b>R</b> reload</div>
-        <div><b>1 - 9, 0, −</b> / wheel: guns (− = Zip Dagger)</div>
+        <div><b>1 - 9, 0, −</b> / wheel: guns (press G to see which key is which)</div>
         <div><b>Q</b> throw pulse bomb</div>
+        <div><b>G</b> your guns: move them around or take them out</div>
         <div><b>V</b> see your character (camera)</div>
         <div><b>F</b> grappling hook (F again or jump to let go)</div>
         <div><b>Bounce Launcher</b> at your feet = SUPER JUMP (right-click: pop grenades)</div>
@@ -293,6 +315,15 @@
       <div class="sub">Click Resume to jump back in!</div>
       <div><button id="resumeBtn" class="big">Resume</button></div>
       <div><button id="quitBtn" class="opt">Quit to menu</button></div>
+    </div>
+
+    <!-- ===== GUN MENU (press G) ===== -->
+    <div class="screen hidden" id="guns">
+      <h1 class="title" style="font-size:52px">YOUR <span>GUNS</span></h1>
+      <div class="sub" id="gunsMsg">Drag a gun to move it (or use ◀ ▶). ✖ takes it out. <span class="deskOnly">Press G when you're done!</span></div>
+      <div class="box gunbox" id="gunBoxOn"><div class="glabel">🎒 Your loadout (the number = the key to pick it)</div><div id="gunList" class="gunList"></div></div>
+      <div class="box gunbox" id="gunBoxOff"><div class="glabel">🗄️ Removed guns (➕ or drag up to add back)</div><div id="gunOff" class="gunList"></div></div>
+      <div><button id="gunsDone" class="big">✔ Done</button></div>
     </div>
 
     <!-- ===== GAME OVER ===== -->
@@ -333,7 +364,8 @@
       //  SETTINGS — try changing these!
       // =====================================================================
       // Which map? "hills" = Newtown Hills, "arena" = Sky Arena (picked on the menu)
-      const MAP = (new URLSearchParams(location.search).get("map") || localStorage.getItem("newtownMap")) === "arena" ? "arena" : "hills";
+      const MAP = ((m) => (m === "arena" || m === "range" ? m : "hills"))(new URLSearchParams(location.search).get("map") || localStorage.getItem("newtownMap"));
+      const FLAT = MAP !== "hills"; // Sky Arena and the Practice Range have flat floors
       const SETTINGS = {
         walkSpeed: 8.5,      // how fast you walk
         sprintSpeed: 13,     // how fast you run with Shift
@@ -519,8 +551,9 @@
       // =====================================================================
       const SKY_TOP = new THREE.Color(0x4d86d6), SKY_HORIZON = new THREE.Color(0xf2dcb8);
       if (MAP === "arena") { SKY_TOP.set(0x020208); SKY_HORIZON.set(0x0d0a1c); } // Sky Arena floats in an empty void
+      if (MAP === "range") { SKY_TOP.set(0xdfe5ec); SKY_HORIZON.set(0xf6f7f9); } // the Practice Range floats in a bright white void
       scene.background = SKY_HORIZON.clone();
-      scene.fog = MAP === "arena" ? new THREE.FogExp2(0x0d0a1c, 0.0035) : new THREE.FogExp2(0xe9dcc4, 0.0042);
+      scene.fog = MAP === "arena" ? new THREE.FogExp2(0x0d0a1c, 0.0035) : MAP === "range" ? new THREE.FogExp2(0xf2f4f7, 0.0055) : new THREE.FogExp2(0xe9dcc4, 0.0042);
       const sunDir = new V3(-0.55, 0.42, -0.72).normalize();
       scene.add(new THREE.HemisphereLight(0xbfd6ff, 0x5a6a35, 1.1));
       const sun = new THREE.DirectionalLight(0xffe0b0, 2.4);
@@ -554,7 +587,7 @@
       }));
       scene.add(sky);
       const clouds = [];
-      for (let i = 0; i < (MAP === "arena" ? 0 : 34); i++) {
+      for (let i = 0; i < (FLAT ? 0 : 34); i++) {
         const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: rand(0.6, 0.95), color: 0xfff6ec }));
         const a = rand(0, Math.PI * 2), r = rand(60, 330);
         m.position.set(Math.cos(a) * r, rand(70, 120), Math.sin(a) * r);
@@ -566,7 +599,7 @@
       // =====================================================================
       //  THE LAND: hills made with "noise" (smooth random bumps)
       // =====================================================================
-      const A = MAP === "arena" ? 46 : 80; // you can walk from -A to +A
+      const A = FLAT ? 46 : 80; // you can walk from -A to +A
       function hash2(ix, iz) {
         let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263)) | 0;
         h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -586,7 +619,8 @@
       const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
       // How high is the ground here? (try changing the numbers to make bigger hills!)
       function terrainFn(x, z) {
-        if (MAP === "arena") {
+        if (MAP === "range") return 0; // flat forever (it's a void!)
+        if (FLAT) {
           // a flat arena floor, with mountains far away
           const e = Math.pow(x ** 4 + z ** 4, 0.25) * 0.6 + Math.hypot(x, z) * 0.4;
           return smooth(A + 40, 300, e) * 80 * (0.5 + fbm(x * 0.006, z * 0.006, 3));
@@ -658,7 +692,7 @@
           c.lerp(C_DRY, smooth(0.55, 0.75, fbm(x * 0.018 + 40, z * 0.018 - 9, 3)) * 0.8);
           c.lerp(C_DIRT, smooth(0.9, 0.7, up) * 0.6);
           c.lerp(C_ROCK, Math.max(smooth(0.6, 0.45, up), smooth(40, 70, y)));
-          if (MAP === "arena" && !outer && Math.max(Math.abs(x), Math.abs(z)) < A + 3) c.setRGB(0.62, 0.63, 0.66).multiplyScalar(0.85 + fbm(x * 0.08, z * 0.08, 2) * 0.3);
+          if (FLAT && !outer && Math.max(Math.abs(x), Math.abs(z)) < A + 3) c.setRGB(0.62, 0.63, 0.66).multiplyScalar(0.85 + fbm(x * 0.08, z * 0.08, 2) * 0.3);
           cols.set([c.r, c.g, c.b], i * 3);
         }
         geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
@@ -668,8 +702,8 @@
         scene.add(m);
         return m;
       }
-      const floorMesh = MAP === "arena" ? makeTerrain(2 * (A + 1.2), 2 * (A + 1), false) : makeTerrain(2 * (A + 40), 2 * (A + 40), false);
-      if (MAP === "arena") {
+      const floorMesh = FLAT ? makeTerrain(2 * (A + 1.2), 2 * (A + 1), false) : makeTerrain(2 * (A + 40), 2 * (A + 40), false);
+      if (FLAT) {
         // big concrete tiles with thin dark lines between them
         const tileTex = canvasTex(256, (g, S) => {
           g.fillStyle = "#c9c9c9"; g.fillRect(0, 0, S, S);
@@ -678,8 +712,9 @@
         });
         tileTex.repeat.set(2 * (A + 1.2) / 4, 2 * (A + 1.2) / 4);
         floorMesh.material = new THREE.MeshStandardMaterial({ vertexColors: true, map: tileTex, roughness: 0.72, metalness: 0.1, envMapIntensity: 0.4 });
+        if (MAP === "range") floorMesh.material.color.setRGB(1.45, 1.47, 1.5); // bright white tiles
       }
-      if (MAP !== "arena") makeTerrain(760, 190, true);
+      if (!FLAT) makeTerrain(760, 190, true);
 
       // =====================================================================
       //  TREES, ROCKS, LOGS, HAY BALES...
@@ -700,11 +735,11 @@
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       }
       const rr = (a, b) => a + rng() * (b - a);
-      const PLAYER_SPAWN = new V3(0, 0, 10);
+      const PLAYER_SPAWN = MAP === "range" ? new V3(0, 0, 36) : new V3(0, 0, 10);
 
       // Robot teleporters around the field
       const spawnPads = [];
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < (MAP === "range" ? 0 : 10); i++) { // no robot teleporters at the practice range
         const a = i / 10 * Math.PI * 2 + 0.3, r = 52 + (i % 2) * 8;
         const AP = [[-40, -40], [40, -40], [-40, 40], [40, 40], [-42, -14], [42, -14], [-42, 14], [42, 14], [-18, -42], [18, 42]];
         const x = MAP === "arena" ? AP[i][0] : Math.cos(a) * r, z = MAP === "arena" ? AP[i][1] : Math.sin(a) * r, y = heightAt(x, z);
@@ -722,7 +757,7 @@
 
       const placed = [];
       function freeSpot(radius, maxSlope = 0.35, clearMiddle = 9, cluster = 0) {
-        if (MAP === "arena") return null; // no trees or rocks in the arena
+        if (FLAT) return null; // no trees or rocks in the arena or the range
         for (let t = 0; t < 80; t++) {
           const x = rr(-A + 5, A - 5), z = rr(-A + 5, A - 5);
           if (Math.hypot(x - PLAYER_SPAWN.x, z - PLAYER_SPAWN.z) < clearMiddle) continue;
@@ -795,7 +830,7 @@
       // lots of faraway trees on the hills around the field (just scenery)
       {
         const far = [];
-        for (let i = 0; i < (MAP === "arena" ? 0 : 700); i++) {
+        for (let i = 0; i < (FLAT ? 0 : 700); i++) {
           const a = rr(0, Math.PI * 2), r = rr(A + 6, 230);
           const x = Math.cos(a) * r * (1 + rr(0, 0.25)), z = Math.sin(a) * r;
           if (Math.max(Math.abs(x), Math.abs(z)) < A + 4) continue;
@@ -850,7 +885,7 @@
 
       // --- Bushes and flowers (just for looks, bullets go through) ---
       const bushList = [], flowerList = [];
-      for (let i = 0; i < (MAP === "arena" ? 0 : 140); i++) {
+      for (let i = 0; i < (FLAT ? 0 : 140); i++) {
         const x = rr(-A, A), z = rr(-A, A);
         if (slopeAt(x, z) > 0.5 || Math.hypot(x - PLAYER_SPAWN.x, z - PLAYER_SPAWN.z) < 5) continue;
         const s = rr(0.5, 1.2);
@@ -858,7 +893,7 @@
       }
       instanced(lumpy(new THREE.IcosahedronGeometry(0.8, 1), 0.3), leafMat, bushList, true, false);
       const FLOWER_COLS = [0xffffff, 0xffe14a, 0xff7ac8, 0xb07aff, 0xff5a3d];
-      for (let i = 0; i < (MAP === "arena" ? 0 : 2600); i++) {
+      for (let i = 0; i < (FLAT ? 0 : 2600); i++) {
         // flowers grow in patches
         const cx = rr(-A, A), cz = rr(-A, A);
         if (fbm(cx * 0.04 - 3, cz * 0.04 + 8, 2) < 0.52) continue;
@@ -899,7 +934,7 @@
         // 4 x 4 chunks so the computer only draws the grass you can see
         for (let cz = 0; cz < 4; cz++) for (let cx = 0; cx < 4; cx++) {
           const list = [];
-          for (let i = 0; i < (MAP === "arena" ? 0 : 700); i++) {
+          for (let i = 0; i < (FLAT ? 0 : 700); i++) {
             const x = -A - 2 + (cx + rng()) * (2 * A + 4) / 4, z = -A - 2 + (cz + rng()) * (2 * A + 4) / 4;
             if (slopeAt(x, z) > 0.6 || heightAt(x, z) > 16) continue;
             const s = rr(0.8, 1.35);
@@ -912,7 +947,7 @@
       }
 
       // --- A wooden welcome sign ---
-      if (MAP !== "arena") {
+      if (MAP === "hills") {
         const tex = canvasTex(512, (g) => {
           g.fillStyle = "#8a5f36"; g.fillRect(0, 0, 512, 512);
           for (let i = 0; i < 60; i++) { g.strokeStyle = Math.random() < 0.5 ? "#6e4a29" : "#a0723f"; g.beginPath(); const y = Math.random() * 512; g.moveTo(0, y); g.bezierCurveTo(170, y + rand(-8, 8), 340, y + rand(-8, 8), 512, y); g.stroke(); }
@@ -964,7 +999,9 @@
       //  SKY ARENA (the second map): towers, stairs, containers, catwalks, jump pads
       // =====================================================================
       const jumpPads = [];
-      if (MAP === "arena") {
+      let blackHole = null, saturn = null, wormhole = null; const bhTime = { value: 0 }; const spaceSky = new THREE.Group(); // space things ride along with you, so they look super far away // Sky Arena space stuff
+      const RANGE_DUMMIES = []; // where the practice dummies stand (filled in below)
+      if (FLAT) {
         const concTex = canvasTex(256, (g, S) => {
           g.fillStyle = "#bdbdbd"; g.fillRect(0, 0, S, S);
           for (let k = 0; k < 1400; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "40,40,40" : "255,255,255"},${Math.random() * 0.07})`; const r = 1 + Math.random() * 5; g.fillRect(Math.random() * S, Math.random() * S, r, r); }
@@ -997,14 +1034,15 @@
         const conc = (w, d, h) => tiled("conc", 0xc4c7cc, Math.max(w, d), h);
         const strip = (x, z, w, d, y, mat) => { const m = blk(x, z, w, d, y, 0.08, mat, false); m.castShadow = false; return m; };
         // stairs going UP toward (x1, z1), starting from n steps away in direction (dx, dz)
-        function stairs(x1, z1, dx, dz, width, n, rise = 0.4, run = 0.6) {
+        function stairs(x1, z1, dx, dz, width, n, rise = 0.4, run = 0.6, edge = neonY) {
           for (let k = 0; k < n; k++) {
             const top = rise * (n - k), off = run * k + run / 2;
             const x = x1 + dx * off, z = z1 + dz * off;
             blk(x, z, dx ? run : width, dx ? width : run, 0, top, tiled("conc", 0xaeb2b8, width, top));
-            strip(x + dx * (run / 2 - 0.04), z + dz * (run / 2 - 0.04), dx ? 0.06 : width, dx ? width : 0.06, top, neonY);
+            strip(x + dx * (run / 2 - 0.04), z + dz * (run / 2 - 0.04), dx ? 0.06 : width, dx ? width : 0.06, top, edge);
           }
         }
+        if (MAP === "arena") {
         // --- the edge of the floating platform: a low railing, and nothing but void beyond ---
         for (const s of [-1, 1]) {
           blk(0, s * (A + 0.6), 2 * A + 2.4, 0.5, 0, 1.1, metal);
@@ -1068,6 +1106,120 @@
         for (const [x, z, alongX] of [[0, 14, 1], [0, -14, 1], [-28, 0, 0], [28, 0, 0], [-10, -40, 1], [10, 40, 1], [-34, 38, 1], [34, -38, 1]]) {
           blk(x, z, alongX ? 4 : 0.7, alongX ? 0.7 : 4, 0, 1.15, conc(4, 0.7, 1.2));
         }
+        } else {
+        // =================================================================
+        //  PRACTICE RANGE (the third map): a bright white void full of
+        //  practice dummies. Lanes go from the firing line (z = 26) to the far wall.
+        // =================================================================
+        const white = (w, h) => tiled("conc", 0xf1f3f6, w, h);
+        const paint = std(0x9fb2c6, 0, 0.7), blue = std(0x3d8bff, 0, 0.5), benchTop = std(0x2e3440, 0.2, 0.6);
+        // HIGH walls all the way around
+        for (const s of [-1, 1]) {
+          blk(0, s * (A + 0.6), 2 * A + 2.4, 0.5, 0, 8, white(2 * A, 8));
+          blk(s * (A + 0.6), 0, 0.5, 2 * A + 2.4, 0, 8, white(2 * A, 8));
+          strip(0, s * (A + 0.34), 2 * A + 2, 0.06, 1.0, blue);
+          strip(s * (A + 0.34), 0, 0.06, 2 * A + 2, 1.0, blue);
+        }
+        {
+          const under = new THREE.Mesh(new THREE.CylinderGeometry((A + 1.2) * Math.SQRT2, (A - 14) * Math.SQRT2, 14, 4, 1), std(0xd5dae0, 0.1, 0.8));
+          under.rotation.y = Math.PI / 4; under.position.y = -7.02; scene.add(under);
+        }
+        // a tall white wall at the far end
+        blk(0, -A + 1.5, 2 * A, 2, 0, 8, white(2 * A, 8));
+        // shooting benches, one per lane
+        const LANES = [-15, 0, 15];
+        for (const x of LANES) {
+          blk(x, 26, 3.2, 0.7, 0, 0.95, white(3.2, 1));
+          strip(x, 26, 3.3, 0.8, 0.95, benchTop);
+        }
+        // lines between the lanes, and blue lines across at each distance
+        for (const x of [-24, 24]) strip(x, -9, 0.14, 70, 0, paint).castShadow = false;
+        // the POINTS LANE: high walls on both sides, a line of dummies going far away
+        for (const sx of [-1, 1]) {
+          blk(sx * 5.6, -10, 0.6, 68, 0, 6, white(68, 6));
+          strip(sx * 5.28, -10, 0.06, 68, 0.9, blue);
+        }
+        {
+          const tex = canvasTex(512, (g, S) => {
+            g.fillStyle = "#1d2430"; g.fillRect(0, 0, S, S / 4);
+            g.fillStyle = "#ffd23c"; g.textAlign = "center"; g.font = "bold 70px Arial"; g.fillText("★ POINTS LANE ★", S / 2, 88);
+          });
+          tex.repeat.set(1, 0.25); tex.offset.set(0, 0.75);
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(11.8, 1.6), new THREE.MeshBasicMaterial({ map: tex }));
+          m.position.set(0, 5.2, 24.05); scene.add(m);
+          blk(0, 24, 12, 0.2, 4.4, 0.2, white(12, 1), false); // a beam across the top of the lane
+        }
+        [[-2.8, 18, 100], [2.8, 11, 200], [-2.8, 4, 300], [2.8, -3, 400], [-2.8, -10, 500], [2.8, -17, 600], [-2.8, -24, 700], [2.8, -31, 800], [0, -39, 1000]]
+          .forEach(([x, z, pts]) => RANGE_DUMMIES.push({ x, z, pts, hp: 100, move: "strafe", amp: 1, speed: 0.5 }));
+        strip(0, 25.3, 48, 0.2, 0, blue).castShadow = false; // the firing line
+        const DIST = [[10, 16], [25, 1], [50, -24]];
+        for (const [, z] of DIST) strip(0, z, 48, 0.12, 0, blue).castShadow = false;
+        // distance signs on little posts
+        for (const [d, z] of [...DIST, [70, -40]]) {
+          const tex = canvasTex(256, (g, S) => {
+            g.fillStyle = "#3d8bff"; g.fillRect(0, 0, S, S);
+            g.fillStyle = "#1d2430"; g.fillRect(6, 6, S - 12, S - 12);
+            g.fillStyle = "#ffffff"; g.textAlign = "center"; g.font = "bold 120px Arial"; g.fillText(d + "m", S / 2, S / 2 + 42);
+          });
+          const sm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+          for (const x of [-24, -6.5, 6.5, 24]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.08), metal);
+            post.position.set(x, 0.8, z); post.castShadow = true; scene.add(post);
+            const board = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.05), [metal, metal, metal, metal, sm, metal]);
+            board.position.set(x, 1.9, z); board.castShadow = true; scene.add(board);
+          }
+        }
+        // --- the dummies in the lanes (they all MOVE!) ---
+        // Left lane: fast strafers that jump around (hard to hit!)
+        RANGE_DUMMIES.push({ x: -15, z: 12, move: "strafe", amp: 4, speed: 1.4, jump: true });
+        RANGE_DUMMIES.push({ x: -15, z: -4, move: "strafe", amp: 4.5, speed: 2.2, jump: true });
+        RANGE_DUMMIES.push({ x: -15, z: -26, move: "strafe", amp: 4.5, speed: 1.2, jump: true });
+        // Lane 3: sniper lane, dummies far away and up high
+        blk(12, -28, 3, 3, 0, 2.5, white(3, 2.5));
+        blk(12, -39, 3, 3, 0, 5, white(3, 5));
+        RANGE_DUMMIES.push({ x: 12, z: -28, y: 2.5, move: "strafe", amp: 0.8, speed: 0.6 }, { x: 12, z: -39, y: 5, move: "strafe", amp: 0.8, speed: 0.6 });
+        // Lane 4: a GIANT dummy with tons of health, and flying target drones
+        RANGE_DUMMIES.push({ x: 17, z: 12, size: 1.7, hp: 5000 });
+        RANGE_DUMMIES.push({ type: "tdrone", x: 17, z: -6, y: 3.5, fly: true, move: "slide", amp: 4, speed: 0.9, hp: 120 });
+        RANGE_DUMMIES.push({ type: "tdrone", x: 19, z: -24, y: 6, fly: true, move: "circle", amp: 3.5, speed: 0.8, hp: 120 });
+
+        // --- LEFT SIDE: the close-combat pit, dummies running around (try the dagger!) ---
+        blk(-25, -11, 0.6, 58, 0, 1.2, white(58, 1.2));
+        for (let k = 0; k < 6; k++) RANGE_DUMMIES.push({ x: -36, z: -10 + k, move: "wander", box: [-44, -28, -38, 18], jump: k % 2 === 0 });
+        const crateMat = tiled("rib", 0x8a6a40, 1.2, 1.2);
+        for (const [x, z] of [[-26.9, -14], [-26.9, -30], [-26.9, 4]]) blk(x, z, 1.4, 1.4, 0, 1.4, crateMat);
+
+        // --- RIGHT SIDE: tall pillars to reach with the grappling hook, jump pad or Bounce Launcher ---
+        blk(25, -11, 0.6, 58, 0, 1.2, white(58, 1.2));
+        const PIL = [[32, 8, 4.8], [40, -8, 8], [32, -26, 11.2]];
+        for (const [x, z, h] of PIL) {
+          blk(x, z, 3, 3, 0, h, white(3, h));
+          strip(x, z + 1.52, 3, 0.06, h - 0.2, blue);
+          RANGE_DUMMIES.push({ x, z, y: h, move: "strafe", amp: 0.7, speed: 0.6 });
+        }
+        stairs(32, 9.5, 0, 1, 3, 12, 0.4, 0.6, blue); // stairs up the first pillar
+        jumpPads.push({ x: 38, z: 4, vel: new V3(0, 21, -3) });
+        // a couple of wanderers out in the open on this side too
+        for (let k = 0; k < 2; k++) RANGE_DUMMIES.push({ x: 36, z: -36 + k * 2, move: "wander", box: [35, 44, -44, -12], jump: true });
+        // shipping containers to climb on
+        blk(40, 22, 2.5, 6, 0, 2.6, tiled("rib", 0x2f6fb8, 6, 2.6));
+        blk(40.3, 22, 2.5, 6, 2.6, 2.6, tiled("rib", 0xb8452f, 6, 2.6));
+        blk(37.6, 25.2, 1.3, 1.3, 0, 1.3, crateMat);
+        RANGE_DUMMIES.push({ x: 40.3, z: 21, y: 5.2 });
+
+        // --- a sign on the far wall ---
+        {
+          const tex = canvasTex(1024, (g, S) => {
+            g.clearRect(0, 0, S, S);
+            g.textAlign = "center"; g.font = "bold 170px Arial";
+            g.fillStyle = "#1d2430"; g.fillText("PRACTICE", S / 2, S / 2 - 20);
+            g.fillStyle = "#3d8bff"; g.fillText("RANGE", S / 2, S / 2 + 160);
+          });
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.8 }));
+          m.position.set(-12, 3.8, -A + 2.52);
+          scene.add(m);
+        }
+        }
         // --- jump pads (glowing circles that launch you) ---
         const padMat = glow(0x3dffb0, 2.5, { transparent: true, opacity: 0.9 });
         for (const P of jumpPads) {
@@ -1078,8 +1230,337 @@
           P.ring.rotation.x = -Math.PI / 2; P.ring.position.set(P.x, P.y + 0.2, P.z); scene.add(P.ring);
           P.glowT = 0;
         }
+        // --- SPACE! A black hole and Saturn in the sky (far, far away) ---
+        if (MAP === "arena") {
+          // stars
+          {
+            const N = 2600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+            for (let i = 0; i < N; i++) {
+              const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+              pos.set([Math.cos(a) * s * 470, u * 470, Math.sin(a) * s * 470], i * 3);
+              const b = 0.35 + Math.random() ** 3 * 1.6, w = Math.random();
+              col.set([b * (0.85 + w * 0.15), b * 0.9, b * (1.05 - w * 0.25)], i * 3);
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+            spaceSky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false })));
+          }
+          // THE BLACK HOLE: a dark shadow (the event horizon), a thin glowing photon ring,
+          // a spinning disk of super-hot gas, and the back of the disk bent up over the top by gravity!
+          blackHole = new THREE.Mesh(new THREE.PlaneGeometry(950, 950), new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, fog: false, premultipliedAlpha: true,
+            uniforms: { uTime: bhTime },
+            vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+            fragmentShader: `uniform float uTime; varying vec2 vUv;
+              float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+              float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+              float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { s += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }
+              const float RIN = 1.25, ROUT = 7.5;
+              // color of glowing gas: white-hot -> orange -> deep red
+              vec3 heat(float T){ return mix(vec3(1.0, 0.96, 0.9), mix(vec3(1.0, 0.6, 0.22), vec3(0.55, 0.1, 0.03), smoothstep(0.35, 1.0, T)), smoothstep(0.0, 0.4, T)); }
+              // light given off by the disk at spot (X, Z)
+              vec3 emit(float X, float Z){
+                float R = length(vec2(X, Z));
+                if (R < RIN || R > ROUT) return vec3(0.0);
+                float a = atan(Z, X);
+                float aa = a - uTime * 0.9 / pow(R, 1.5);                 // inner gas whips around faster
+                vec2 q = vec2(cos(aa), sin(aa));
+                float n = fbm(vec2(R * 3.2, 0.0) + q * 2.2);              // streaks that go around the hole
+                float n2 = fbm(q * 3.2 + vec2(R * 1.7, 3.0));
+                float streak = 0.35 + 1.5 * n * (0.4 + n2);
+                float T = clamp((R - RIN) / (ROUT - RIN), 0.0, 1.0);
+                float I = pow(RIN / R, 1.8) * smoothstep(RIN, RIN + 0.3, R) * (1.0 - smoothstep(ROUT * 0.6, ROUT, R));
+                float beta = 0.42 / sqrt(R) * cos(a);                     // gas rushing toward you (one side) or away (other side)
+                float D = 1.0 / (1.0 - beta);
+                return heat(clamp(T - (D - 1.0) * 0.5, 0.0, 1.0)) * I * streak * pow(D, 2.6) * 0.75;
+              }
+              void main(){
+                vec2 p = (vUv - 0.5) * 20.0;   // 1 unit = the size of the black middle
+                float r = length(p);
+                float ci = 0.24;                 // the disk is tilted just a little toward us
+                // a THICK, puffy disk: add up thin slices stacked on top of each other
+                vec3 primF = vec3(0.0), primB = vec3(0.0);
+                float R0 = length(vec2(p.x, p.y / ci));
+                float H = 0.05 + 0.09 * clamp(R0, 1.0, 8.0);              // thicker farther out (flared)
+                for (int k = 0; k < 9; k++) {
+                  float f = float(k) / 4.0 - 1.0;                           // -1 .. 1
+                  float w = exp(-f * f * 2.2) * 0.28;
+                  float Z = (p.y - f * H) / ci;
+                  vec3 e = emit(p.x, Z) * w;
+                  if (Z < 0.0) primF += e; else if (r > 1.0) primB += e;   // the back part hides behind the hole
+                }
+                // the far side of the disk, bent by gravity into a thick halo over the top (and a thin one underneath)
+                float ang = atan(p.y, p.x);
+                vec3 lens = vec3(0.0);
+                if (r > 1.02) {
+                  float top = p.y > 0.0 ? 1.0 : 0.0;
+                  float Rl = RIN + (r - 1.03) * (top > 0.5 ? 3.4 : 6.0);
+                  lens = emit(Rl * cos(ang), Rl * abs(sin(ang)) + 0.001) * (top > 0.5 ? 0.6 : 0.3);
+                }
+                // photon ring: light that went around the hole before escaping
+                float side = 1.0 + 0.45 * p.x / max(r, 0.001);
+                vec3 ring = vec3(1.0, 0.88, 0.7) * side * (exp(-pow((r - 1.015) / 0.012, 2.0)) * 1.8 + exp(-pow((r - 1.06) / 0.035, 2.0)) * 0.25);
+                vec3 glow = vec3(1.0, 0.55, 0.25) * 0.03 / max(r * r, 1.0) * step(1.0, r);
+                float cover = clamp(dot(primF, vec3(0.33)) * 1.6, 0.0, 1.0);   // the near side of the disk blocks what's behind it
+                vec3 col = primF + (lens + ring + primB + glow) * (1.0 - cover);
+                float shadow = smoothstep(1.0, 0.985, r);                      // the event horizon: pure black
+                float fade = 1.0 - smoothstep(8.5, 10.0, r);
+                gl_FragColor = vec4(col * fade, shadow);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+              }`,
+          }));
+          blackHole.position.set(0.85, 0.42, -0.4).normalize().multiplyScalar(330);
+          spaceSky.add(blackHole);
+          // THE WORMHOLE: a tunnel through space! It looks like a crystal ball. Inside you see
+          // ANOTHER part of the universe (a nebula, a spiral galaxy, different stars).
+          // Around it, its gravity bends the light of our stars like a magnifying glass.
+          wormhole = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false, fog: false, premultipliedAlpha: true,
+            uniforms: { uTime: bhTime, uOff: { value: new THREE.Vector2() } },
+            vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+            fragmentShader: `uniform float uTime; uniform vec2 uOff; varying vec2 vUv;
+              float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+              float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+              float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { s += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }
+              vec3 starsAt(vec2 p, float dens, vec3 tint){
+                vec2 c = floor(p), f = fract(p);
+                if (hash(c) > dens) return vec3(0.0);
+                vec2 o = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.6 + 0.2;
+                return tint * smoothstep(0.2, 0.0, length(f - o)) * (0.25 + 1.6 * hash(c + 1.3));
+              }
+              // what the sky looks like on the OTHER side of the wormhole
+              vec3 otherSky(vec3 d){
+                vec2 a = d.xy * 1.6 + d.z * 0.9;
+                float n = fbm(a * 1.4 + vec2(4.0, uTime * 0.004));
+                float n2 = fbm(a * 3.1 - vec2(2.0, 7.0));
+                vec3 neb = mix(vec3(0.05, 0.25, 0.35), vec3(0.45, 0.12, 0.4), smoothstep(0.35, 0.7, n2));
+                neb = mix(neb, vec3(0.9, 0.5, 0.3), smoothstep(0.62, 0.8, n * n2 * 1.6));
+                vec3 col = vec3(0.01, 0.01, 0.025) + neb * smoothstep(0.38, 0.75, n) * 0.55;
+                // a spiral galaxy
+                vec2 g = d.xy / (1.0 + max(d.z, 0.05)) - vec2(0.22, 0.12);
+                g = mat2(0.8, -0.6, 0.6, 0.8) * g; g.y *= 2.3;           // tilted, so it looks like an oval
+                float gr = length(g) * 7.0, ga = atan(g.y, g.x);
+                float arms = pow(0.5 + 0.5 * cos(2.0 * ga - gr * 3.2), 4.0) * exp(-gr * 0.9);
+                col += vec3(0.6, 0.7, 1.0) * arms * 0.7 * (0.6 + 0.8 * fbm(g * 9.0)) + vec3(1.0, 0.85, 0.6) * exp(-gr * gr * 2.5) * 1.3;
+                // lots of stars over there too (some of them bluish)
+                col += starsAt(d.xy / (1.0 + abs(d.z) + 0.15) * 34.0 + step(0.0, d.z) * 50.0, 0.16, vec3(0.75, 0.85, 1.0));
+                return col;
+              }
+              void main(){
+                vec2 p = (vUv - 0.5) * 5.0;          // 1 unit = the size of the wormhole's mouth
+                float r = length(p);
+                vec3 col; float alpha;
+                if (r < 1.0) {
+                  // looking INTO the wormhole: the whole other sky is squeezed into the ball,
+                  // and what you see shifts as you move around (like a window)
+                  float th = r * 3.14159 * 0.93, ph = atan(p.y, p.x);
+                  vec3 d = vec3(sin(th) * cos(ph), sin(th) * sin(ph), cos(th));
+                  float cx = cos(uOff.x), sx = sin(uOff.x), cy = cos(uOff.y), sy = sin(uOff.y);
+                  d = vec3(cx * d.x + sx * d.z, d.y, -sx * d.x + cx * d.z);
+                  d = vec3(d.x, cy * d.y + sy * d.z, -sy * d.y + cy * d.z);
+                  col = otherSky(d);
+                  col *= 0.35 + 0.65 * smoothstep(1.0, 0.7, r);               // squeezed light near the edge is dimmer
+                  col += vec3(0.75, 0.82, 1.0) * exp(-pow((r - 0.975) / 0.022, 2.0)) * 0.7; // our starlight wrapped all the way around
+                  alpha = 1.0;
+                } else {
+                  // around the wormhole: our stars, bent outward by its gravity (a lens!)
+                  float src = r - 1.0 / r;
+                  vec2 sp = p / r * src;
+                  float fade = 1.0 - smoothstep(1.7, 2.45, r);
+                  col = starsAt(sp * 7.0 + 31.0, 0.07, vec3(0.9, 0.92, 1.0)) * fade;
+                  col += vec3(0.55, 0.65, 1.0) * 0.12 * exp(-(r - 1.0) * 7.0); // a soft glow of bent light hugging the edge
+                  alpha = fade;
+                }
+                gl_FragColor = vec4(col, alpha);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+              }`,
+          }));
+          wormhole.position.set(-0.85, 0.38, 0.35).normalize().multiplyScalar(400);
+          spaceSky.add(wormhole);
+          // SATURN, made like the real one:
+          //  - soft cloud bands in pale gold, cream and tan, with the hexagon storm at the north pole
+          //  - the real rings: faint C ring, bright B ring, the dark Cassini Division, the A ring with the Encke Gap, and the skinny F ring
+          //  - Saturn's shadow falls on the rings, and the rings throw a shadow stripe on Saturn
+          const SR = 38; // Saturn's size (the rings are measured in "Saturn sizes")
+          const nz = (() => { // smooth random noise for the cloud streaks
+            const h = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+            return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+              const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
+          })();
+          const satTex = canvasTex(1024, (g, S) => {
+            // colors from the north pole (0) to the south pole (1)
+            const stops = [[0, [118, 130, 138]], [0.055, [128, 138, 142]], [0.075, [158, 156, 140]], [0.13, [178, 166, 136]], [0.19, [196, 178, 140]],
+              [0.24, [178, 154, 112]], [0.29, [208, 190, 150]], [0.34, [190, 165, 120]], [0.39, [222, 204, 160]], [0.44, [236, 222, 180]],
+              [0.5, [242, 230, 188]], [0.56, [232, 214, 168]], [0.61, [204, 180, 132]], [0.66, [218, 198, 152]], [0.71, [186, 162, 118]],
+              [0.78, [204, 186, 146]], [0.86, [176, 160, 126]], [0.93, [156, 148, 128]], [1, [140, 136, 126]]];
+            const colAt = (v) => {
+              v = Math.min(1, Math.max(0, v));
+              let k = 0; while (k < stops.length - 2 && stops[k + 1][0] < v) k++;
+              const [v0, c0] = stops[k], [v1, c1] = stops[k + 1], t = (v - v0) / (v1 - v0);
+              return [0, 1, 2].map((i) => c0[i] + (c1[i] - c0[i]) * t);
+            };
+            const img = g.createImageData(S, S), d = img.data;
+            for (let y = 0; y < S; y++) {
+              const v = y / S;
+              for (let x = 0; x < S; x++) {
+                const lon = x / S * Math.PI * 2;
+                // wavy band edges and long streaky clouds
+                const vv = v + (nz(x * 0.012, v * 40) - 0.5) * 0.012 + Math.sin(lon * 3 + v * 60) * 0.0025;
+                const c = colAt(vv);
+                let k = 1 + 0.035 * Math.sin(vv * 420) + 0.025 * Math.sin(vv * 173 + 1.3) + (nz(x * 0.03, v * 260) - 0.5) * 0.06;
+                // the hexagon around the north pole
+                const hexEdge = 0.068 + 0.006 * Math.cos(6 * lon);
+                if (vv < hexEdge) { k *= 0.93; c[2] += 8; }
+                if (Math.abs(vv - hexEdge) < 0.0035) k *= 0.88;
+                const i = (y * S + x) * 4;
+                d[i] = Math.min(255, c[0] * k); d[i + 1] = Math.min(255, c[1] * k); d[i + 2] = Math.min(255, c[2] * k); d[i + 3] = 255;
+              }
+            }
+            g.putImageData(img, 0, 0);
+          });
+          // the rings, from 1.11 to 2.35 Saturn sizes
+          const RIN = 1.11, ROUT = 2.35;
+          const ringTex = canvasTex(1024, (g, S) => {
+            const img = g.createImageData(S, S), d = img.data;
+            for (let x = 0; x < S; x++) {
+              const R = RIN + (ROUT - RIN) * x / S;
+              const fine = 0.8 + 0.2 * Math.sin(R * 950) * Math.sin(R * 377) + (nz(R * 160, 0.5) - 0.5) * 0.35; // thousands of tiny ringlets
+              let a = 0, c = [0, 0, 0];
+              if (R < 1.236) { a = 0.04; c = [130, 125, 118]; }                                   // D ring (super faint)
+              else if (R < 1.526) { a = 0.1 + 0.12 * nz(R * 90, 3); c = [150, 140, 124]; }         // C ring (dusty, see-through)
+              else if (R < 1.95) { const t = (R - 1.526) / 0.424; a = 0.72 + 0.25 * Math.sin(t * Math.PI); c = [226, 208, 172]; } // B ring (brightest!)
+              else if (R < 2.025) { a = 0.06 + 0.06 * nz(R * 300, 7); c = [118, 112, 104]; }      // Cassini Division
+              else if (R < 2.27) { a = 0.55 - (R - 2.025) * 0.5; c = [204, 194, 172]; }            // A ring
+              else if (R > 2.32 && R < 2.33) { a = 0.4; c = [200, 190, 170]; }                    // F ring (skinny)
+              if (Math.abs(R - 2.214) < 0.004 || Math.abs(R - 2.263) < 0.0015) a = 0.02;          // Encke Gap, Keeler Gap
+              a = Math.min(1, a * fine);
+              for (let y = 0; y < S; y++) { const i = (y * S + x) * 4; d[i] = c[0] * (0.92 + 0.08 * fine); d[i + 1] = c[1] * (0.92 + 0.08 * fine); d[i + 2] = c[2] * (0.92 + 0.08 * fine); d[i + 3] = a * 255; }
+            }
+            g.putImageData(img, 0, 0);
+          });
+          const SU = { uSun: { value: sunDir }, uCenter: { value: new V3() }, uNormal: { value: new V3(0, 1, 0) }, uR: { value: SR }, uRing: { value: ringTex } };
+          const common = `uniform vec3 uSun; uniform vec3 uCenter; uniform vec3 uNormal; uniform float uR; uniform sampler2D uRing;
+            float ringAlpha(float R){ float t = (R - ${RIN.toFixed(2)}) / ${(ROUT - RIN).toFixed(2)}; return (t > 0.0 && t < 1.0) ? texture2D(uRing, vec2(t, 0.5)).a : 0.0; }`;
+          const body = new THREE.Mesh(new THREE.SphereGeometry(SR, 96, 48), new THREE.ShaderMaterial({
+            fog: false, uniforms: { ...SU, uTex: { value: satTex } },
+            vertexShader: `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+              void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * w; }`,
+            fragmentShader: common + `
+              uniform sampler2D uTex; varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+              void main(){
+                vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+                vec3 col = texture2D(uTex, vUv).rgb;
+                float nl = dot(N, uSun);
+                float day = smoothstep(-0.06, 0.2, nl) * (0.3 + 0.7 * max(nl, 0.0));   // soft line between day and night
+                float mu = max(dot(N, V), 0.0);
+                float limb = 0.5 + 0.5 * pow(mu, 0.45);                               // the edges are a bit darker
+                // the rings' shadow on Saturn
+                float sh = 1.0, dn = dot(uSun, uNormal);
+                if (abs(dn) > 0.0001) { float tt = dot(uCenter - vW, uNormal) / dn; if (tt > 0.0) sh = 1.0 - 0.85 * ringAlpha(length(vW + uSun * tt - uCenter) / uR); }
+                vec3 c = col * (day * sh * 1.35 * limb + 0.012);
+                c += vec3(0.95, 0.85, 0.65) * pow(1.0 - mu, 5.0) * 0.18 * smoothstep(-0.1, 0.5, nl); // thin hazy air at the edge
+                gl_FragColor = vec4(c, 1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+              }`,
+          }));
+          body.scale.y = 0.9; // Saturn spins so fast it's squished!
+          const rg = new THREE.RingGeometry(SR * RIN, SR * ROUT, 256, 1);
+          const rings = new THREE.Mesh(rg, new THREE.ShaderMaterial({
+            fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...SU, uTex: { value: ringTex } },
+            vertexShader: `varying vec3 vW; varying vec2 vL;
+              void main(){ vL = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+            fragmentShader: common + `
+              uniform sampler2D uTex; varying vec3 vW; varying vec2 vL;
+              void main(){
+                float R = length(vL) / uR;
+                float t = (R - ${RIN.toFixed(2)}) / ${(ROUT - RIN).toFixed(2)};
+                if (t < 0.0 || t > 1.0) discard;
+                vec4 rc = texture2D(uTex, vec2(t, 0.5));
+                // are you looking at the sunny side of the rings, or the back side?
+                float sSun = dot(uSun, uNormal), sCam = dot(cameraPosition - vW, uNormal);
+                float side = sSun * sCam > 0.0 ? 1.0 : 0.18 + 0.6 * (1.0 - rc.a);   // thin parts glow from behind
+                // Saturn's shadow on the rings
+                vec3 toC = uCenter - vW; float b = dot(toC, uSun), sh = 1.0;
+                if (b > 0.0) sh = smoothstep(uR * 0.86, uR * 0.95, sqrt(max(dot(toC, toC) - b * b, 0.0)));
+                float light = side * sh * (0.45 + 0.75 * sqrt(abs(sSun))) + 0.02;
+                gl_FragColor = vec4(rc.rgb * light, rc.a);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+              }`,
+          }));
+          rings.rotation.x = -Math.PI / 2;
+          saturn = new THREE.Group();
+          saturn.add(body, rings);
+          saturn.userData = { body, U: SU, q: new THREE.Quaternion() };
+          saturn.position.set(0.35, 0.3, 0.89).normalize().multiplyScalar(420);
+          saturn.lookAt(0, 0, 0);                    // rings edge-on to the arena...
+          saturn.rotateX(0.42); saturn.rotateZ(0.3); // ...then tilted so you can see them, like real Saturn
+          // --- SATURN'S MOONS (tiny, orbiting in the same flat plane as the rings) ---
+          {
+            const moonTex = (base, craters, extra) => canvasTex(256, (g, S) => {
+              g.fillStyle = base; g.fillRect(0, 0, S, S);
+              for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "0,0,0" : "255,255,255"},${Math.random() * 0.08})`; g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 4, 1 + Math.random() * 3); }
+              for (let k = 0; k < craters; k++) { // craters: a dark bowl with a bright rim
+                const x = Math.random() * S, y = S * 0.08 + Math.random() * S * 0.84, r = 2 + Math.random() ** 3 * 16;
+                g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(x, y, r * 1.4, r, 0, 0, 7); g.fill();
+                g.strokeStyle = "rgba(255,255,255,0.22)"; g.lineWidth = Math.max(1, r * 0.25); g.beginPath(); g.ellipse(x, y, r * 1.4, r, 0, 3.6, 6.0); g.stroke();
+              }
+              if (extra) extra(g, S);
+            });
+            const moonMat = (tex, haze) => new THREE.ShaderMaterial({
+              fog: false, uniforms: { uTex: { value: tex }, uSun: { value: sunDir }, uHaze: { value: haze || 0 } },
+              vertexShader: `varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+                void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+              fragmentShader: `uniform sampler2D uTex; uniform vec3 uSun; uniform float uHaze; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+                void main(){
+                  vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+                  float nl = dot(N, uSun);
+                  vec3 c = texture2D(uTex, vUv).rgb * (smoothstep(-0.04, 0.15, nl) * (0.2 + 0.8 * max(nl, 0.0)) * 1.3 + 0.01);
+                  c += vec3(0.85, 0.55, 0.2) * uHaze * pow(1.0 - max(dot(N, V), 0.0), 3.0) * smoothstep(-0.3, 0.3, nl); // Titan's thick orange air
+                  gl_FragColor = vec4(c, 1.0);
+                  #include <tonemapping_fragment>
+                  #include <colorspace_fragment>
+                }`,
+            });
+            const MOONS = [
+              // name, size, orbit distance, how tilted the orbit is, texture
+              ["Mimas", 1.3, 100, 0.03, moonTex("#a7a6a2", 70, (g, S) => { // one HUGE crater (Herschel)
+                g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.arc(S * 0.3, S * 0.5, S * 0.12, 0, 7); g.fill();
+                g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 6; g.beginPath(); g.arc(S * 0.3, S * 0.5, S * 0.12, 3.4, 6.2); g.stroke();
+                g.fillStyle = "rgba(255,255,255,0.3)"; g.beginPath(); g.arc(S * 0.3, S * 0.5, S * 0.02, 0, 7); g.fill(); })],
+              ["Enceladus", 1.6, 116, 0.0, moonTex("#f4f6f8", 25, (g, S) => { // bright ice with blue "tiger stripes" at the south pole
+                g.strokeStyle = "rgba(90,150,200,0.6)"; g.lineWidth = 3;
+                for (let k = 0; k < 4; k++) { g.beginPath(); const y = S * (0.84 + k * 0.03); g.moveTo(0, y); for (let x = 0; x <= S; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + k) * 4); g.stroke(); } })],
+              ["Tethys", 2.2, 136, 0.02, moonTex("#cfcfcc", 90)],
+              ["Dione", 2.3, 160, 0.0, moonTex("#bdbcb8", 80, (g, S) => { // bright wispy cliffs
+                g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 2;
+                for (let k = 0; k < 12; k++) { g.beginPath(); const x = S * 0.55 + Math.random() * S * 0.3, y = Math.random() * S; g.moveTo(x, y); g.quadraticCurveTo(x + 20, y + 30, x + 5, y + 60); g.stroke(); } })],
+              ["Rhea", 3.0, 192, 0.01, moonTex("#b4b2ad", 140)],
+              ["Titan", 5.2, 255, 0.01, moonTex("#c9913f", 0, (g, S) => { // hazy orange, almost no craters to see
+                for (let y = 0; y < S; y += 2) { g.fillStyle = `rgba(${y < S * 0.15 ? "120,90,50" : "255,210,140"},${0.04 + Math.random() * 0.04})`; g.fillRect(0, y, S, 2); } })],
+              ["Iapetus", 2.8, 330, 0.27, moonTex("#d8d4cc", 60, (g, S) => { // half dark, half bright!
+                const gr = g.createLinearGradient(S * 0.2, 0, S * 0.8, 0); gr.addColorStop(0, "rgba(45,30,20,0)"); gr.addColorStop(0.35, "rgba(45,30,20,0.92)"); gr.addColorStop(0.65, "rgba(45,30,20,0.92)"); gr.addColorStop(1, "rgba(45,30,20,0)");
+                g.fillStyle = gr; g.fillRect(0, S * 0.12, S, S * 0.76); })],
+            ];
+            saturn.userData.moons = MOONS.map(([name, size, orbit, tilt, tex], i) => {
+              const m = new THREE.Mesh(new THREE.SphereGeometry(size, 32, 20), moonMat(tex, name === "Titan" ? 0.6 : 0));
+              m.name = name;
+              const piv = new THREE.Group(); piv.rotation.z = tilt; piv.add(m); saturn.add(piv);
+              return { m, orbit, a: i * 2.1 + 0.7, speed: 0.04 * Math.pow(100 / orbit, 1.5) }; // closer moons go around faster
+            });
+          }
+          spaceSky.add(saturn);
+          scene.add(spaceSky);
+        }
         // --- a big sign ---
-        {
+        if (MAP === "arena") {
           const tex = canvasTex(1024, (g, S) => {
             g.clearRect(0, 0, S, S);
             g.textAlign = "center"; g.font = "bold 200px Trebuchet MS";
@@ -1957,8 +2438,68 @@
             }
             return { g, core, armor, halo };
           } },
+        // Practice dummy: a smooth practice character (like a store mannequin). It never fights back!
+        dummy: { hp: 250, speed: 0, r: 0.4, h: 1.95, score: 0, name: "Dummy",
+          build(mats) {
+            mats.body.metalness = 0.05; mats.body.roughness = 0.45;  // smooth plastic
+            mats.dark.metalness = 0.2; mats.dark.roughness = 0.5;
+            const g = new THREE.Group();
+            const sway = new THREE.Group(); g.add(sway); // the whole body wobbles when hit
+            const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 5, 14);
+            const legs = [];
+            for (const sx of [-1, 1]) {
+              const hip = new THREE.Group(); hip.position.set(sx * 0.12, 0.92, 0); sway.add(hip);
+              rpart(cap(0.085, 0.3), mats.body, 0, -0.22, 0, hip);                     // thigh
+              const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
+              rpart(cap(0.07, 0.3), mats.body, 0, -0.2, 0, knee);                       // shin
+              rpart(new THREE.BoxGeometry(0.12, 0.07, 0.24), mats.dark, 0, -0.43, 0.05, knee); // shoe
+              legs.push({ hip, knee });
+            }
+            rpart(new THREE.BoxGeometry(0.34, 0.16, 0.2), mats.dark, 0, 0.96, 0, sway);  // shorts
+            const chest = rpart(cap(0.19, 0.3), mats.body, 0, 1.3, 0, sway);
+            chest.scale.set(1.3, 1, 0.72);
+            rpart(new THREE.BoxGeometry(0.4, 0.06, 0.26), std(0xff7a1a, 0, 0.5), 0, 1.36, 0, sway);   // team stripe across the chest
+            const arms = [];
+            for (const sx of [-1, 1]) {
+              const sh = new THREE.Group(); sh.position.set(sx * 0.3, 1.52, 0); sway.add(sh);
+              rpart(cap(0.06, 0.22), mats.body, 0, -0.15, 0, sh);                       // upper arm
+              const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+              rpart(cap(0.052, 0.2), mats.body, 0, -0.13, 0, el);                        // forearm
+              rpart(new THREE.SphereGeometry(0.055, 10, 8), mats.dark, 0, -0.28, 0, el); // glove
+              sh.rotation.z = sx * 0.12;
+              arms.push({ sh, el });
+            }
+            rpart(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 12), mats.body, 0, 1.66, 0, sway); // neck
+            const head = rpart(new THREE.SphereGeometry(0.15, 24, 16), mats.body, 0, 1.82, 0, sway, true);
+            head.scale.set(0.92, 1.08, 1);
+            const visor = rpart(new THREE.SphereGeometry(0.152, 20, 10, -0.9, 1.8, 1.2, 0.55), mats.dark, 0, 1.82, 0, sway, true); // dark goggles
+            visor.scale.set(0.93, 1.08, 1.03);
+            return { g, sway, legs, arms };
+          } },
+        // Target drone: a flying practice target with spinning rotors
+        tdrone: { hp: 120, speed: 0, r: 0.5, h: 0.6, score: 0, fly: true, name: "Target Drone",
+          build(mats) {
+            mats.body.metalness = 0.1; mats.body.roughness = 0.6;
+            const g = new THREE.Group();
+            const sway = new THREE.Group(); sway.position.y = 0.3; g.add(sway);
+            rpart(new THREE.CylinderGeometry(0.32, 0.36, 0.2, 24), mats.body, 0, 0, 0, sway);
+            rpart(new THREE.SphereGeometry(0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mats.dark, 0, 0.1, 0, sway);
+            const red = std(0xb8241c, 0, 0.75), cream = std(0xeee4cc, 0, 0.85);
+            const face = new THREE.Group(); face.position.set(0, -0.02, 0.37); sway.add(face);
+            rpart(new THREE.CircleGeometry(0.16, 24), cream, 0, 0, 0, face, true);
+            rpart(new THREE.RingGeometry(0.06, 0.11, 24), red, 0, 0, 0.002, face, true);
+            const rotors = [];
+            for (let k = 0; k < 4; k++) {
+              const a = k * Math.PI / 2 + Math.PI / 4;
+              const armM = rpart(new THREE.BoxGeometry(0.5, 0.04, 0.06), mats.steel, Math.cos(a) * 0.4, 0.04, Math.sin(a) * 0.4, sway);
+              armM.rotation.y = -a;
+              const rot = rpart(new THREE.BoxGeometry(0.36, 0.01, 0.05), mats.dark, Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62, sway);
+              rotors.push(rot);
+            }
+            return { g, sway, rotors };
+          } },
       };
-      const ENEMY_COLORS = { scout: [0xc0303a, 0xff3d5a], drone: [0x4a4f66, 0xff5a1f], brute: [0x6a3a8a, 0xff2d55], boss: [0x2a2235, 0xff2050] };
+      const ENEMY_COLORS = { scout: [0xc0303a, 0xff3d5a], drone: [0x4a4f66, 0xff5a1f], brute: [0x6a3a8a, 0xff2d55], boss: [0x2a2235, 0xff2050], dummy: [0xdfe3e8, 0xff7a1a], tdrone: [0xe0612a, 0xffd27a] };
 
       // Bolts robots shoot at you
       const bolts = [];
@@ -2015,12 +2556,31 @@
         if (e.hp <= 0) return;
         e.hp -= dmg;
         e.flash = 0.08;
+        if (e.dummy) { e.since = 0; e.wobV += Math.min(4, 0.5 + dmg / 20); rangeHits.push([time, dmg]); rangeBurst += dmg; rangeBurstT = 2.5; }
         showNumber(point, Math.round(dmg), crit ? "crit" : "");
         if (e.hp <= 0) killEnemy(e);
       }
 
       function killEnemy(e) {
         const center = e.pos.clone(); center.y += e.h * 0.5;
+        if (e.dummy) {
+          // a dummy pops into a puff of stuffing, then a new one appears 2 seconds later
+          burst(center, 0xe8d8b0, 45, 6, 0.09, 0.7, 1.2);
+          burst(center, 0xffffff, 15, 4, 0.06, 0.5, 2);
+          scene.remove(e.mesh);
+          enemies.splice(enemies.indexOf(e), 1);
+          shootables.splice(shootables.indexOf(e.mesh), 1);
+          kills++;
+          const pts = e.cfg.pts || 50; // the farther the dummy, the more points!
+          score += pts;
+          if (score > rangeBest) { rangeBest = score; localStorage.setItem("newtownRangeBest", score); }
+          showNumber(center.clone().add(new V3(0, 0.6, 0)), "+" + pts, "score");
+          if (e.cfg.pts >= 700) toast("🎯 LONG SHOT! +" + pts);
+          hitMarker(true);
+          sfx.kill();
+          dummyRespawns.push({ cfg: e.cfg, t: 2 });
+          return;
+        }
         const big = e.type === "boss" ? 3 : e.type === "brute" ? 1.6 : 1;
         explode(center, big, e.mats.eyeHex);
         if (e.type === "boss") {
@@ -2048,6 +2608,114 @@
         else if (r < 0.22) dropPickup("health", e.pos.x, e.pos.z);
         else if (r < 0.45) dropPickup("ammo", e.pos.x, e.pos.z);
         else if (r < 0.52) dropPickup("bomb", e.pos.x, e.pos.z);
+      }
+
+
+      // ---- PRACTICE RANGE DUMMIES ----
+      const dummyRespawns = [];
+      const rangeHits = []; // [time, damage] for the damage-per-second meter
+      let bombRefill = 0, rangeBurst = 0, rangeBurstT = 0, rangeDps = 0, rangeBest = Number(localStorage.getItem("newtownRangeBest")) || 0;
+      const ptsTex = {};
+      function pointsSign(pts) {
+        // a floating sign that shows how many points a dummy is worth
+        const tex = ptsTex[pts] || (ptsTex[pts] = canvasTex(256, (g, S) => {
+          g.clearRect(0, 0, S, S);
+          g.fillStyle = "rgba(20,26,36,0.85)"; g.beginPath(); g.roundRect(8, 70, S - 16, 116, 30); g.fill();
+          g.strokeStyle = pts >= 700 ? "#ffd23c" : "#3d8bff"; g.lineWidth = 8; g.stroke();
+          g.fillStyle = pts >= 700 ? "#ffd23c" : "#ffffff"; g.textAlign = "center"; g.font = "bold 84px Arial"; g.fillText(pts, S / 2, 158);
+        }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        sp.raycast = () => {}; // bullets go right through the sign
+        return sp;
+      }
+      function spawnDummy(cfg) {
+        const e = spawnEnemy(cfg.type || "dummy", cfg.x, cfg.z, cfg.y || 0);
+        e.dummy = true; e.cfg = cfg;
+        e.size = cfg.size || 1; e.h *= e.size; e.r *= e.size;
+        e.hp = e.maxHp = cfg.hp || e.T.hp;
+        e.since = 99; e.wobA = 0; e.wobV = 0; e.t = 0;
+        e.mesh.rotation.y = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
+        if (cfg.pts) {
+          const sp = pointsSign(cfg.pts), k = 0.9 + (26 - cfg.z) / 30; // farther signs are bigger so you can read them
+          sp.scale.set(k, k, 1); sp.position.y = 2.25 + k * 0.3;
+          e.mesh.add(sp);
+        }
+        return e;
+      }
+      function updateDummy(e, dt) {
+        const c = e.cfg;
+        const ox = e.pos.x, oz = e.pos.z;
+        let faceMove = false;
+        if (c.move === "slide") e.pos.x = c.x + Math.sin(e.t * c.speed) * c.amp;
+        else if (c.move === "strafe") e.pos.x = c.x + c.amp * clamp(1.15 * Math.sin(e.t * c.speed * Math.PI * 0.5 + (c.x + c.z)), -1, 1); // side to side, stopping at the ends
+        else if (c.move === "circle") { const a = e.t * c.speed + (c.phase || 0); e.pos.x = c.x + Math.cos(a) * c.amp; e.pos.z = c.z + Math.sin(a) * c.amp; }
+        else if (c.move === "wander") {
+          // walk to a random spot, wait a moment, pick a new spot
+          const [x0, x1, z0, z1] = c.box;
+          if (!e.goal) { e.goal = new V3(rand(x0, x1), 0, rand(z0, z1)); e.wait = rand(0, 1.2); }
+          if (e.wait > 0) e.wait -= dt;
+          else {
+            const dx = e.goal.x - e.pos.x, dz = e.goal.z - e.pos.z, d = Math.hypot(dx, dz), sp = 3.4 * dt;
+            if (d < sp) e.goal = null;
+            else { e.pos.x += dx / d * sp; e.pos.z += dz / d * sp; faceMove = true; }
+          }
+        }
+        // jump now and then
+        let lift = 0;
+        if (c.jump) {
+          e.jumpCd = (e.jumpCd ?? rand(1, 3)) - dt;
+          if (e.jumpT === undefined && e.jumpCd <= 0) e.jumpT = 0;
+          if (e.jumpT !== undefined) {
+            e.jumpT += dt;
+            lift = 6 * e.jumpT - 9 * e.jumpT * e.jumpT;
+            if (lift <= 0 && e.jumpT > 0.1) { lift = 0; e.jumpT = undefined; e.jumpCd = rand(1.2, 3.5); }
+          }
+        }
+        if (c.fly) e.pos.y = c.y + Math.sin(e.t * 1.4) * 0.6;
+        else e.pos.y = (c.y || 0) + lift;
+        // which way to look: where it's walking, or at you
+        const mx = e.pos.x - ox, mz = e.pos.z - oz, hs = Math.hypot(mx, mz) / Math.max(dt, 1e-4);
+        const face = faceMove ? Math.atan2(mx, mz) : Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
+        e.mesh.rotation.y += Math.atan2(Math.sin(face - e.mesh.rotation.y), Math.cos(face - e.mesh.rotation.y)) * damp(faceMove ? 8 : 4, dt);
+        // walking legs and swinging arms
+        if (e.parts.legs) {
+          const k = Math.min(1, hs / 3);
+          e.walkPh = (e.walkPh || 0) + dt * (4 + hs * 2.2) * (k > 0.05 ? 1 : 0);
+          const sw = Math.sin(e.walkPh) * 0.75 * k;
+          const air = lift > 0 ? 1 : 0;
+          e.parts.legs.forEach((L, i) => {
+            const s = i ? -sw : sw;
+            L.hip.rotation.x += ((air ? -0.6 : s) - L.hip.rotation.x) * damp(14, dt);
+            L.knee.rotation.x += ((air ? 1.0 : Math.max(0, -s) * 1.1 + 0.05) - L.knee.rotation.x) * damp(14, dt);
+          });
+          e.parts.arms.forEach((A_, i) => {
+            const s = i ? sw : -sw;
+            A_.sh.rotation.x += ((air ? -2.4 : s * 0.8) - A_.sh.rotation.x) * damp(10, dt);
+            A_.el.rotation.x += ((air ? -0.3 : -0.25 - Math.abs(s) * 0.4) - A_.el.rotation.x) * damp(10, dt);
+          });
+        }
+        // springy wobble when you hit it
+        e.wobV += (-e.wobA * 70 - e.wobV * 5) * dt;
+        e.wobA += e.wobV * dt;
+        e.parts.sway.rotation.x = -clamp(e.wobA, -0.6, 0.6) * 0.45;
+        if (e.parts.rotors) e.parts.rotors.forEach((r, i) => (r.rotation.y += dt * (i % 2 ? 40 : -40)));
+        // heals back to full if you stop hitting it for a bit
+        e.since += dt;
+        if (e.since > 2.5) e.hp = e.maxHp;
+      }
+      function updateRange(dt) {
+        for (let i = dummyRespawns.length - 1; i >= 0; i--) {
+          const r = dummyRespawns[i];
+          r.t -= dt;
+          if (r.t <= 0) { spawnDummy(r.cfg); dummyRespawns.splice(i, 1); }
+        }
+        // bombs come back slowly at the range: 1 every 3 seconds (up to 3)
+        if (player.grenades < SETTINGS.startGrenades) { bombRefill += dt; if (bombRefill >= 3) { bombRefill = 0; player.grenades++; } } else bombRefill = 0;
+        player.hp = SETTINGS.maxHealth;
+        while (rangeHits.length && rangeHits[0][0] < time - 1) rangeHits.shift();
+        rangeDps = rangeHits.reduce((a, h) => a + h[1], 0);
+        rangeBurstT -= dt;
+        if (rangeBurstT <= 0) rangeBurst = 0;
       }
 
       // Line of sight: can this robot see you? (are there walls in the way?)
@@ -2172,11 +2840,12 @@
           e.t += dt;
           e.cd -= dt;
           e.spawnK = Math.min(1, e.spawnK + dt * 3);
-          e.mesh.scale.setScalar(e.spawnK < 1 ? 0.01 + e.spawnK * (1 + Math.sin(e.spawnK * Math.PI) * 0.3) : 1);
+          e.mesh.scale.setScalar((e.size || 1) * (e.spawnK < 1 ? 0.01 + e.spawnK * (1 + Math.sin(e.spawnK * Math.PI) * 0.3) : 1));
           // hit flash
           e.flash -= dt;
           const f = e.flash > 0 ? 1.5 : 0;
           e.mats.body.emissive.setScalar(f); e.mats.dark.emissive.setScalar(f); e.mats.steel.emissive.setScalar(f);
+          if (e.dummy) { updateDummy(e, dt); continue; }
           // can it see you?
           e.losT -= dt;
           const eye = e.pos.clone(); eye.y += e.h * 0.85;
@@ -2792,6 +3461,128 @@
         A_.mag += take;
         if (A_.res !== Infinity) A_.res -= take;
       }
+      // =====================================================================
+      //  YOUR GUNS (press G): put your guns in any order, or take some out.
+      //  "loadout" is the list of guns you carry, in order. Key 1 = the first one.
+      // =====================================================================
+      const KEY_LABEL = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "−"];
+      let loadout = (() => {
+        try {
+          const L = JSON.parse(localStorage.getItem("newtownLoadout"));
+          if (Array.isArray(L) && L.length && L.every((i) => Number.isInteger(i) && i >= 0 && i < GUNS.length) && new Set(L).size === L.length) return L;
+        } catch (e) {}
+        return GUNS.map((g, i) => i); // everything, in the normal order
+      })();
+      function buildSlots() {
+        $("slots").innerHTML = loadout.map((g, k) => `<span title="${GUNS[g].name}">${KEY_LABEL[k]}</span>`).join("");
+      }
+      function saveLoadout() { localStorage.setItem("newtownLoadout", JSON.stringify(loadout)); buildSlots(); }
+      function slotGun(k) { if (k >= 0 && k < loadout.length) switchGun(loadout[k]); }
+      function cycleGun(dir) {
+        const n = loadout.length, p = loadout.indexOf(curGun);
+        switchGun(loadout[p < 0 ? 0 : (p + dir + n) % n]);
+      }
+      function openGuns() {
+        if (state !== "playing") return;
+        state = "guns";
+        clearInput();
+        renderGunMenu();
+        $("gunsMsg").style.color = "";
+        $("guns").classList.remove("hidden");
+        if (locked()) document.exitPointerLock();
+      }
+      function closeGuns() {
+        if (state !== "guns") return;
+        $("guns").classList.add("hidden");
+        state = "playing";
+        clearInput();
+        if (!loadout.includes(curGun)) { const g = loadout[0]; curGun = -1; switchGun(g); } // you took out the gun in your hands
+        lockPointer();
+      }
+      function gunCard(g, list, k) {
+        const G = GUNS[g], col = "#" + new THREE.Color(G.color).getHexString();
+        const dmg = (G.pellets || 1) > 1 ? G.dmg + "×" + G.pellets : G.dmg;
+        const btns = list === "on"
+          ? `<button data-a="l" title="move left">◀</button><button data-a="r" title="move right">▶</button><button data-a="x" title="take it out">✖</button>`
+          : `<button data-a="add" title="add it back">➕</button>`;
+        return `<div class="gcard${g === curGun ? " cur" : ""}" data-g="${g}" data-list="${list}">` +
+          (list === "on" ? `<div class="gk">${KEY_LABEL[k]}</div>` : "") +
+          `<div class="gn" style="color:${col}">${G.name}</div>` +
+          `<div class="gs">💥 ${dmg} · ⚡ ${(1 / G.rate).toFixed(1)}/sec</div>` +
+          `<div class="gb">${btns}</div></div>`;
+      }
+      function renderGunMenu() {
+        $("gunList").innerHTML = loadout.map((g, k) => gunCard(g, "on", k)).join("");
+        const off = GUNS.map((_, i) => i).filter((i) => !loadout.includes(i));
+        $("gunOff").innerHTML = off.length ? off.map((g) => gunCard(g, "off")).join("") : `<div class="gs" style="align-self:center;color:#6c74a8">Nothing here. Drag a gun down here to take it out!</div>`;
+      }
+      function gunsMsg(t) { $("gunsMsg").textContent = t; $("gunsMsg").style.color = "#ffe14a"; }
+      function removeGun(g) {
+        if (loadout.length <= 1) { gunsMsg("You need at least 1 gun!"); return false; }
+        loadout.splice(loadout.indexOf(g), 1);
+        return true;
+      }
+      // the buttons on each card
+      $("guns").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-a]");
+        if (!b) return;
+        const g = Number(b.closest(".gcard").dataset.g), p = loadout.indexOf(g), a = b.dataset.a;
+        if (a === "l" && p > 0) [loadout[p - 1], loadout[p]] = [loadout[p], loadout[p - 1]];
+        else if (a === "r" && p >= 0 && p < loadout.length - 1) [loadout[p + 1], loadout[p]] = [loadout[p], loadout[p + 1]];
+        else if (a === "x" && !removeGun(g)) return;
+        else if (a === "add" && p < 0) loadout.push(g);
+        saveLoadout(); renderGunMenu(); sfx.swap();
+      });
+      $("gunsDone").addEventListener("click", closeGuns);
+      // drag a card to move it (works with a mouse AND with fingers)
+      let gDrag = null;
+      function gunDropTarget(d, e) {
+        d.el.style.pointerEvents = "none"; // look at what's UNDER the card you're dragging
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        d.el.style.pointerEvents = "";
+        if (!el) return null;
+        return el.closest(".gcard") || el.closest(".gunbox");
+      }
+      $("guns").addEventListener("pointerdown", (e) => {
+        const c = e.target.closest(".gcard");
+        if (!c || e.target.closest("button")) return;
+        e.preventDefault();
+        gDrag = { g: Number(c.dataset.g), from: c.dataset.list, el: c, x: e.clientX, y: e.clientY, moved: false };
+        try { c.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      $("guns").addEventListener("pointermove", (e) => {
+        if (!gDrag) return;
+        if (!gDrag.moved && Math.hypot(e.clientX - gDrag.x, e.clientY - gDrag.y) < 6) return;
+        if (!gDrag.moved) { gDrag.moved = true; gDrag.el.classList.add("drag"); }
+        gDrag.el.style.transform = `translate(${e.clientX - gDrag.x}px, ${e.clientY - gDrag.y}px)`;
+        document.querySelectorAll("#guns .over").forEach((x) => x.classList.remove("over"));
+        const t = gunDropTarget(gDrag, e);
+        if (t && t !== gDrag.el) t.classList.add("over");
+      });
+      function endGunDrag(e) {
+        if (!gDrag) return;
+        const d = gDrag; gDrag = null;
+        const t = d.moved ? gunDropTarget(d, e) : null;
+        d.el.classList.remove("drag"); d.el.style.transform = "";
+        document.querySelectorAll("#guns .over").forEach((x) => x.classList.remove("over"));
+        if (!t) return;
+        const toOff = !!t.closest("#gunBoxOff"), toOn = !!t.closest("#gunBoxOn");
+        const p = loadout.indexOf(d.g);
+        if (toOff) {
+          if (p < 0 || !removeGun(d.g)) return;
+        } else if (toOn) {
+          const tc = t.classList.contains("gcard") && t.dataset.list === "on" ? Number(t.dataset.g) : null;
+          if (tc === d.g) return;
+          const origT = tc === null ? -1 : loadout.indexOf(tc);
+          if (p >= 0) loadout.splice(p, 1);
+          let at = tc === null ? loadout.length : loadout.indexOf(tc) + (p >= 0 && p < origT ? 1 : 0); // dragging right = drop after
+          loadout.splice(at, 0, d.g);
+        } else return;
+        saveLoadout(); renderGunMenu(); sfx.swap();
+      }
+      $("guns").addEventListener("pointerup", endGunDrag);
+      $("guns").addEventListener("pointercancel", (e) => { if (gDrag) { gDrag.el.classList.remove("drag"); gDrag.el.style.transform = ""; gDrag = null; } });
+
       function switchGun(i) {
         if (i === curGun || i < 0 || i >= GUNS.length || state !== "playing") return;
         curGun = i;
@@ -2818,7 +3609,7 @@
       }
       let dirCursor = 0;
       function hurtPlayer(dmg, from) {
-        if (state !== "playing") return;
+        if (state !== "playing" || MAP === "range") return; // nothing can hurt you at the practice range
         player.hp -= dmg;
         hurtFlash = Math.min(1, hurtFlash + 0.35 + dmg / 40);
         addShake(0.15 + dmg / 80);
@@ -2903,13 +3694,17 @@
         $("ammoNum").style.color = A_.mag !== Infinity && A_.mag <= Math.ceil(G.mag / 4) ? "#ff5a6a" : "#fff";
         $("ammoRes").textContent = "/ " + (A_.res === Infinity ? "∞" : A_.res);
         $("reloadFill").style.width = reloadT > 0 ? (100 * (1 - reloadT / G.reload)) + "%" : "0%";
-        [...$("slots").children].forEach((s, i) => s.classList.toggle("on", i === curGun));
+        [...$("slots").children].forEach((s, i) => s.classList.toggle("on", loadout[i] === curGun));
         $("dashFill").style.width = (100 * (1 - dashCool / SETTINGS.dashCooldown)) + "%";
         $("scoreNum").textContent = score.toLocaleString();
         $("comboTxt").textContent = combo > 1 && comboT > 0 ? "COMBO x" + Math.min(5, combo) : "";
         $("waveTxt").textContent = "WAVE " + curWave;
         const left = enemies.length + waveQueue.length + pendingSpawns.length;
         $("leftTxt").textContent = betweenWaves > 0 ? "Next wave in " + Math.ceil(betweenWaves) + "..." : left + " robot" + (left === 1 ? "" : "s") + " left";
+        if (MAP === "range") {
+          $("waveTxt").textContent = "🎯 PRACTICE RANGE";
+          $("leftTxt").textContent = "DPS " + Math.round(rangeDps) + "  ·  Best " + rangeBest.toLocaleString();
+        }
         // crosshair opens up when you move or shoot
         const gap = 6 + (G.spread * 300 + recoil * 14 + (moving() ? 6 : 0) + (player.onGround ? 0 : 8)) * (1 - adsK * 0.7);
         $("cT").style.top = -(gap + 9) + "px"; $("cB").style.top = gap + "px";
@@ -3052,6 +3847,7 @@
         // menus: A or Start
         if (state !== "playing") {
           pad.lx = pad.ly = 0;
+          if (state === "guns" && (down(PADB.BACK) || down(PADB.B) || down(PADB.START))) { closeGuns(); return; }
           if (down(PADB.A) || down(PADB.START)) {
             if (state === "menu" || state === "over") startGame();
             else if (state === "paused") resumeGame();
@@ -3081,8 +3877,9 @@
         if (down(PADB.A)) wantJump = true;
         if (down(PADB.B) || down(PADB.R3)) wantSlide = true;
         if (down(PADB.X)) startReload();
-        if (down(PADB.Y) || down(PADB.RIGHT)) switchGun((curGun + 1) % GUNS.length);
-        if (down(PADB.LEFT)) switchGun((curGun - 1 + GUNS.length) % GUNS.length);
+        if (down(PADB.Y) || down(PADB.RIGHT)) cycleGun(1);
+        if (down(PADB.LEFT)) cycleGun(-1);
+        if (down(PADB.BACK)) { openGuns(); return; }
         if (down(PADB.RB)) wantDash = true;
         if (down(PADB.DOWN)) throwBomb();
         if (down(PADB.LB)) fireHook();
@@ -3104,14 +3901,16 @@
 
       document.addEventListener("keydown", (e) => {
         keys[e.code] = true;
+        if (e.code === "KeyG" && !e.repeat && state === "playing") { openGuns(); return; }
+        if (state === "guns" && (e.code === "KeyG" || e.code === "Escape") && !e.repeat) { closeGuns(); return; }
         if (state !== "playing") return;
         if (e.code === "KeyR") startReload();
-        if (/^Digit[0-9]$/.test(e.code)) { const d = Number(e.code[5]); switchGun(d === 0 ? 9 : d - 1); }
-        if (e.code === "Minus" || e.code === "NumpadSubtract") switchGun(10); // ZIP DAGGER
+        if (/^Digit[0-9]$/.test(e.code)) { const d = Number(e.code[5]); slotGun(d === 0 ? 9 : d - 1); }
+        if (e.code === "Minus" || e.code === "NumpadSubtract") slotGun(10); // the 11th spot
         if (e.code === "Space" && !e.repeat) wantJump = true;
         if (e.code === "KeyE" && !e.repeat) wantDash = true;
         if (e.code === "KeyC" && !e.repeat) wantSlide = true;
-        if (e.code === "KeyQ" || e.code === "KeyG") throwBomb();
+        if (e.code === "KeyQ" && !e.repeat) throwBomb(); // one press = one bomb (holding Q does not spam them)
         if (e.code === "Space") e.preventDefault();
         if (e.code === "KeyV" && !e.repeat) toggleCamera();
         if (e.code === "KeyF" && !e.repeat) fireHook();
@@ -3160,7 +3959,7 @@
         const newScroll = gap > 90 || dir !== wheelDir;     // a fresh scroll click / swipe
         const longSpin = now - wheelSwitchAt > 300;          // still spinning the wheel? keep going
         if (newScroll || longSpin) {
-          switchGun((curGun + dir + GUNS.length) % GUNS.length);
+          cycleGun(dir);
           wheelDir = dir; wheelSwitchAt = now;
         }
       }, { passive: false });
@@ -3186,7 +3985,7 @@
         document.querySelectorAll("[data-gfx]").forEach((x) => x.classList.toggle("on", x === b));
       }));
       $("sens").addEventListener("input", (e) => (sensitivity = Number(e.target.value)));
-      $("slots").innerHTML = GUNS.map((g, i) => `<span title="${g.name}">${i === 10 ? "−" : (i + 1) % 10}</span>`).join("");
+      buildSlots();
       document.querySelectorAll("[data-map]").forEach((b) => {
         b.classList.toggle("on", b.dataset.map === MAP);
         b.addEventListener("click", () => { if (b.dataset.map === MAP) return; localStorage.setItem("newtownMap", b.dataset.map); location.reload(); });
@@ -3255,8 +4054,9 @@
         else if (t === "hook") fireHook();
         else if (t === "reload") startReload();
         else if (t === "bomb") throwBomb();
-        else if (t === "next") switchGun((curGun + 1) % GUNS.length);
-        else if (t === "prev") switchGun((curGun - 1 + GUNS.length) % GUNS.length);
+        else if (t === "next") cycleGun(1);
+        else if (t === "prev") cycleGun(-1);
+        else if (t === "guns") openGuns();
         else if (t === "cam") toggleCamera();
         else if (t === "pause") pauseGame();
         else if (t === "aim") {
@@ -3324,7 +4124,7 @@
       $("slots").addEventListener("pointerdown", (e) => {
         if (!touchMode || state !== "playing") return;
         const i = [...$("slots").children].indexOf(e.target);
-        if (i >= 0) { e.preventDefault(); switchGun(i); }
+        if (i >= 0) { e.preventDefault(); slotGun(i); }
       });
       // every frame: show the buttons only while playing, light up AIM, and aim assist
       function updateTouch() {
@@ -3356,6 +4156,7 @@
         adsK = recoil = recoilPitch = sprintK = slideDip = dashFov = landDip = 0; usedDouble = false; player.padFlight = false;
         nums.forEach((n) => n.el.remove()); nums.length = 0;
         pendingSpawns = []; waveQueue = [];
+        dummyRespawns.length = 0; rangeHits.length = 0; rangeBurst = 0; rangeDps = 0;
         // clear leftover explosion effects from the menu
         parts.forEach((p) => (p.life = Math.min(p.life, 0.001)));
         debris.forEach((d) => { d.life = 0; d.m.visible = false; });
@@ -3367,9 +4168,9 @@
         player.yaw = 0; player.pitch = 0;
         player.hp = SETTINGS.maxHealth;
         player.grenades = SETTINGS.startGrenades;
-        GUNS.forEach((g, i) => { ammo[i].mag = g.mag; ammo[i].res = g.reserve === Infinity ? Infinity : g.reserve; });
-        curGun = 0; reloadT = 0; switchT = 0.35; fireCool = 0;
-        gunModels.forEach((g, k) => (g.group.visible = k === 0));
+        GUNS.forEach((g, i) => { ammo[i].mag = g.mag; ammo[i].res = g.reserve === Infinity || MAP === "range" ? Infinity : g.reserve; }); // endless ammo at the range
+        curGun = loadout[0]; reloadT = 0; switchT = 0.35; fireCool = 0;
+        gunModels.forEach((g, k) => (g.group.visible = k === curGun));
         score = 0; kills = 0; shots = 0; hitsLanded = 0; combo = 0; comboT = 0;
         curWave = 0; betweenWaves = 0;
         hurtFlash = 0;
@@ -3391,7 +4192,10 @@
         $("pause").classList.add("hidden");
         $("hud").classList.remove("hidden");
         lockPointer();
-        startWave(1);
+        if (MAP === "range") {
+          RANGE_DUMMIES.forEach(spawnDummy);
+          banner("PRACTICE RANGE", "Try every weapon on the dummies!");
+        } else startWave(1);
       }
       function pauseGame() {
         state = "paused";
@@ -3633,7 +4437,7 @@
           updateRockets(dt);
           updateGrenades(dt);
           updatePickups(dt);
-          updateWaveSpawner(dt);
+          if (MAP === "range") updateRange(dt); else updateWaveSpawner(dt);
           updateHUD(dt);
           updateNumbers(dt);
         } else if (state === "menu") {
@@ -3658,6 +4462,19 @@
           for (const P of jumpPads) { P.glowT = Math.max(0, P.glowT - dt); P.ring.material.opacity = 0.55 + 0.35 * Math.sin(time * 4) + P.glowT; P.ring.scale.setScalar(1 + P.glowT * 0.4); if (Math.random() < dt * 6) spark(new V3(P.x + rand(-0.8, 0.8), P.y + 0.2, P.z + rand(-0.8, 0.8)), new V3(0, rand(3, 6), 0), 0.5, 0.05, 0x3dffb0, 3, 0, 0); }
         }
         grassUniforms.uTime.value = time;
+        if (blackHole) { spaceSky.position.copy(camera.position); spaceSky.updateMatrixWorld(); blackHole.lookAt(camera.position); bhTime.value = time;
+          if (wormhole) { wormhole.lookAt(camera.position); wormhole.material.uniforms.uOff.value.set(camera.position.x * 0.004, camera.position.z * 0.004); } }
+        if (saturn) {
+          const S_ = saturn.userData;
+          S_.body.rotation.y += dt * 0.01;
+          for (const M of S_.moons) { // moons go around Saturn (the same side always faces Saturn, like our Moon)
+            M.a += M.speed * dt;
+            M.m.position.set(Math.cos(M.a) * M.orbit, 0, Math.sin(M.a) * M.orbit);
+            M.m.rotation.y = -M.a;
+          }
+          saturn.getWorldPosition(S_.U.uCenter.value);                                     // where Saturn is right now
+          S_.U.uNormal.value.set(0, 1, 0).applyQuaternion(saturn.getWorldQuaternion(S_.q)); // which way the rings face
+        }
         updateSunShadow(state === "menu" ? new V3() : player.pos);
         clouds.forEach((c, i) => { c.position.x += dt * (1.5 + (i % 3) * 0.5); if (c.position.x > 340) c.position.x = -340; });
       }
