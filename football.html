@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Newtown Bowl Football</title>
+
+    <!-- CSS: how the screens and the HUD (score, downs, plays...) LOOK -->
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1430; color: #fff; font-family: "Trebuchet MS", sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+      #game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+      .hidden { display: none !important; }
+
+      /* ---------- HUD ---------- */
+      #hud { position: fixed; inset: 0; pointer-events: none; }
+      #board { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: stretch; font-weight: bold; box-shadow: 0 4px 18px rgba(0,0,0,0.45); border-radius: 6px; overflow: hidden; font-size: 20px; white-space: nowrap; }
+      #board > div { padding: 7px 12px; display: flex; align-items: center; gap: 8px; }
+      .tname { background: rgba(10, 14, 22, 0.85); letter-spacing: 1px; }
+      .tname i { display: inline-block; width: 10px; height: 22px; border-radius: 2px; }
+      .pts { background: #f4f4f4; color: #111; font-size: 24px; min-width: 34px; justify-content: center; font-family: Impact, "Arial Black", sans-serif; }
+      .ball0 .pts0, .ball1 .pts1 { box-shadow: inset 0 -4px 0 #ffb400; }
+      #qtr { background: #20304f; min-width: 110px; justify-content: center; font-family: Impact, "Arial Black", sans-serif; letter-spacing: 1px; }
+      #down { background: #ffb400; color: #111; min-width: 150px; justify-content: center; }
+      #banner { position: absolute; left: 0; right: 0; top: 26%; text-align: center; font-family: Impact, "Arial Black", sans-serif; font-size: 92px; letter-spacing: 4px; color: #fff; text-shadow: 0 0 24px rgba(0,0,0,0.8), 0 4px 0 #b36b00; opacity: 0; transition: opacity 0.25s, transform 0.25s; transform: scale(0.8); }
+      #banner.show { opacity: 1; transform: scale(1); }
+      #banner small { display: block; font-size: 30px; letter-spacing: 2px; font-family: "Trebuchet MS", sans-serif; font-weight: bold; }
+      #help { position: absolute; right: 18px; top: 18px; font-size: 13px; text-align: right; color: #dfe8ff; text-shadow: 0 2px 4px #000; line-height: 1.6; background: rgba(0,0,0,0.3); padding: 6px 10px; border-radius: 6px; }
+      #tip { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font-size: 22px; font-weight: bold; text-shadow: 0 2px 6px #000; color: #ffe9a8; }
+
+      /* play calling cards */
+      #calls { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); display: flex; gap: 12px; pointer-events: auto; }
+      .call { width: 150px; padding: 12px 8px 10px; border-radius: 10px; background: linear-gradient(#24324f, #141c2e); border: 2px solid #5a6c96; text-align: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+      .call:hover { border-color: #ffb400; transform: translateY(-3px); }
+      .call .k { display: inline-block; background: #ffb400; color: #111; border-radius: 4px; padding: 0 8px; font-weight: bold; }
+      .call .n { font-size: 20px; font-weight: bold; margin: 6px 0 2px; }
+      .call .d { font-size: 13px; color: #b8c6e6; }
+      .call svg { width: 110px; height: 54px; display: block; margin: 6px auto 0; }
+
+      /* ---------- Screens (menu, pause, end) ---------- */
+      .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5, 20, 40, 0.55), rgba(0, 0, 0, 0.85)); text-align: center; overflow: auto; }
+      .title { font-family: Impact, "Arial Black", sans-serif; font-size: 78px; margin: 0; letter-spacing: 3px; text-shadow: 0 6px 0 #8a4b00, 0 0 30px rgba(255, 180, 0, 0.4); }
+      .sub { font-size: 20px; color: #cfe6ff; margin: 6px 0 18px; }
+      .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0 14px; align-items: center; }
+      .lbl { font-weight: bold; color: #9fd0ff; margin-right: 6px; min-width: 110px; text-align: right; }
+      button { font-family: inherit; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer; background: #2b3550; color: #fff; box-shadow: 0 3px 0 #111a2c; }
+      button.on { background: #e39a00; box-shadow: 0 3px 0 #8a5a00; }
+      button.big { font-size: 30px; padding: 14px 50px; background: linear-gradient(#ffc233, #e08a00); box-shadow: 0 5px 0 #8a5a00; margin-top: 8px; color: #1a1000; }
+      .sw { width: 42px; height: 42px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
+      .sw.on { border-color: #fff; box-shadow: 0 0 12px #fff; }
+      .keys { margin-top: 16px; font-size: 15px; color: #cfd8ea; line-height: 1.7; }
+      .keys b { background: #1b2336; border: 1px solid #44506e; border-radius: 4px; padding: 1px 7px; color: #fff; }
+      a.back { color: #9fd0ff; margin-top: 14px; font-size: 16px; }
+      #loading { font-size: 18px; color: #ffe14a; margin-top: 10px; }
+
+      /* ---------- Touch controls (iPad) ---------- */
+      #touch { position: fixed; inset: 0; pointer-events: none; }
+      #stick { position: absolute; width: 130px; height: 130px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.4); background: rgba(0,0,0,0.2); display: none; }
+      #knob { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.7); }
+      .tb { position: absolute; pointer-events: auto; width: 86px; height: 86px; border-radius: 50%; background: rgba(20,30,50,0.6); border: 3px solid rgba(255,255,255,0.6); color: #fff; font-weight: bold; font-size: 15px; display: flex; align-items: center; justify-content: center; text-align: center; }
+      .tb.down { background: rgba(255, 180, 0, 0.7); }
+      #tAct { right: 24px; bottom: 120px; width: 104px; height: 104px; font-size: 16px; }
+      #tSprint { right: 24px; bottom: 16px; width: 92px; height: 92px; }
+      #tSwitch { right: 140px; bottom: 40px; width: 70px; height: 70px; font-size: 13px; }
+      #tPause { right: 18px; top: 70px; width: 54px; height: 54px; font-size: 22px; }
+      #tRecv { position: absolute; right: 150px; bottom: 130px; display: flex; gap: 8px; }
+      #tRecv .tb { position: static; width: 64px; height: 64px; font-size: 26px; background: rgba(255,180,0,0.55); }
+
+      #bug { position: fixed; left: 10px; bottom: 10px; max-width: 70%; background: #a00; color: #fff; padding: 8px; font: 13px monospace; white-space: pre-wrap; z-index: 99; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="board">
+        <div class="tname"><i id="c0"></i><span id="n0">NWK</span></div>
+        <div class="pts pts0" id="s0">0</div>
+        <div class="tname"><span id="n1">CCS</span><i id="c1"></i></div>
+        <div class="pts pts1" id="s1">0</div>
+        <div id="qtr">Q1 2:00</div>
+        <div id="down">1st &amp; 10</div>
+      </div>
+      <div id="tip"></div>
+      <div id="help">
+        <b>WASD</b> run · <b>Shift</b> sprint<br>
+        <b>1-5</b> throw to that receiver<br>
+        <b>Space</b> juke (with ball) / dive tackle<br>
+        <b>Q</b> switch defender · <b>C</b> camera · <b>P</b> pause
+      </div>
+      <div id="calls" class="hidden"></div>
+      <div id="banner"></div>
+    </div>
+
+    <!-- Touch buttons for iPad -->
+    <div id="touch" class="hidden">
+      <div id="stick"><div id="knob"></div></div>
+      <div id="tRecv"></div>
+      <div class="tb" id="tAct" data-b="act">JUKE<br>TACKLE</div>
+      <div class="tb" id="tSprint" data-b="sprint">SPRINT</div>
+      <div class="tb" id="tSwitch" data-b="switch">SWITCH</div>
+      <div class="tb" id="tPause" data-b="pause">⏸</div>
+    </div>
+
+    <!-- Start menu -->
+    <div id="menu" class="screen">
+      <h1 class="title">🏈 NEWTOWN BOWL</h1>
+      <p class="sub">11 vs 11 football under the lights! <b>Newtown Knights</b> vs <b>Coral City Sharks</b></p>
+      <div class="row"><span class="lbl">Your colors</span><span id="swatches" class="row" style="margin:0"></span></div>
+      <div class="row"><span class="lbl">Difficulty</span>
+        <button data-diff="easy">Easy</button><button data-diff="normal" class="on">Normal</button><button data-diff="hard">Hard</button></div>
+      <div class="row"><span class="lbl">Quarter length</span>
+        <button data-len="60">1 min</button><button data-len="120" class="on">2 min</button><button data-len="180">3 min</button></div>
+      <button id="play" class="big" disabled>PLAY BALL!</button>
+      <div id="loading">Loading the players...</div>
+      <div class="keys">
+        Pick a play with <b>1</b> <b>2</b> <b>3</b> (or click it). The ball is snapped by itself!<br>
+        Quarterback: press <b>1</b>-<b>5</b> to throw to the receiver with that number.<br>
+        With the ball: <b>WASD</b> run, <b>Shift</b> sprint, <b>Space</b> juke to dodge tackles.<br>
+        On defense: <b>Space</b> dive tackle, <b>Q</b> switch to the player closest to the ball.<br>
+        Game controller: A B X Y RB = receivers 1-5, A = juke/tackle, LB = switch, RT = sprint
+      </div>
+      <a class="back" href="index.html">← Back to my website</a>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <h1 class="title">PAUSED</h1>
+      <div class="row"><button id="resume" class="big">Keep Playing</button></div>
+      <div class="row"><button id="quit">Quit to Menu</button></div>
+    </div>
+
+    <div id="end" class="screen hidden">
+      <h1 class="title" id="endTitle">FINAL</h1>
+      <p class="sub" id="endScore" style="font-size: 40px; font-weight: bold;"></p>
+      <p class="sub" id="endMsg"></p>
+      <div class="row"><button id="again" class="big">Play Again</button></div>
+      <div class="row"><button id="toMenu">Menu</button></div>
+      <a class="back" href="index.html">← Back to my website</a>
+    </div>
+
+    <div id="bug" class="hidden"></div>
+    <script>
+      // If something goes wrong, show it in a red box so we can fix it
+      window.addEventListener("error", (e) => {
+        const b = document.getElementById("bug");
+        b.classList.remove("hidden");
+        b.textContent += "Bug: " + e.message + " (line " + e.lineno + ")\n";
+      });
+    </script>
+
+    <!-- realistic 3D people (from mixamo.com), packed as text -->
+    <script src="models/people.js"></script>
+
+    <script type="importmap">
+      { "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      } }
+    </script>
+
+    <script type="module">
+      // =====================================================================
+      //  NEWTOWN BOWL - an 11 vs 11 football game (made by Parker with Claude)
+      //  Uses three.js for the 3D graphics.
+      // =====================================================================
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+      import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const rand = (a, b) => a + (b - a) * Math.random();
+      const sign = (v) => (v < 0 ? -1 : 1);
+      const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+      const urlTouch = new URLSearchParams(location.search).get("touch");
+      const IS_TOUCH = urlTouch === "1" || (urlTouch !== "0" && matchMedia("(pointer: coarse)").matches);
+      const FANCY = !IS_TOUCH;
+
+      // =====================================================================
+      //  RENDERER, CAMERA, GLOW
+      // =====================================================================
+      const renderer = new THREE.WebGLRenderer({ canvas: $("game"), antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, FANCY ? 2 : 1.5));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x46506e, 350, 1700);
+      const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 5000);
+
+      const composer = new EffectComposer(renderer);
+      if (FANCY) composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.5, 0.95));
+      composer.addPass(new OutputPass());
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        composer.setSize(innerWidth, innerHeight);
+      });
+
+      // =====================================================================
+      //  SKY (night, with the last bit of sunset) + LIGHTS
+      // =====================================================================
+      const SUN = new THREE.Vector3(0.75, 0.04, -0.66).normalize();
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: { uSun: { value: SUN } },
+        vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
+        fragmentShader: `uniform vec3 uSun; varying vec3 vD;
+          float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+          void main(){
+            vec3 d = normalize(vD); float h = d.y;
+            vec3 top = vec3(0.01, 0.02, 0.07), mid = vec3(0.08, 0.1, 0.25), hor = vec3(0.7, 0.3, 0.2);
+            float s = max(dot(d, uSun), 0.0);
+            vec3 c = mix(mix(vec3(0.12, 0.13, 0.3), hor, pow(s, 3.0)), mid, smoothstep(0.0, 0.2, h));
+            c = mix(c, top, smoothstep(0.15, 0.7, h));
+            vec3 q = floor(d * 400.0);
+            c += vec3(0.9) * step(0.9985, hash(q)) * smoothstep(0.15, 0.4, h);
+            if (h < 0.0) c = mix(hor * 0.3, vec3(0.04, 0.04, 0.06), smoothstep(0.0, -0.08, h));
+            gl_FragColor = vec4(c, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      sky.frustumCulled = false;
+      scene.add(sky);
+
+      scene.add(new THREE.HemisphereLight(0xb4c4ff, 0x2c3d24, 0.85));
+      const flood = new THREE.DirectionalLight(0xfff3e2, 2.7);
+      flood.position.set(-20, 95, 35);
+      flood.castShadow = true;
+      flood.shadow.mapSize.set(FANCY ? 4096 : 2048, FANCY ? 4096 : 2048);
+      Object.assign(flood.shadow.camera, { left: -70, right: 70, top: 40, bottom: -40, near: 20, far: 260 });
+      flood.shadow.bias = -0.0003;
+      flood.shadow.normalBias = 0.03;
+      scene.add(flood, flood.target);
+      const flood2 = new THREE.DirectionalLight(0xdde6ff, 0.9);
+      flood2.position.set(40, 70, -50);
+      scene.add(flood2);
+
+      // =====================================================================
+      //  THE FIELD (100 yards + two end zones)
+      // =====================================================================
+      const YD = 0.9144;
+      const GOAL = 50 * YD, ENDL = 60 * YD, SIDE = 26.65 * YD; // goal lines, end lines, sidelines
+      const teams = [
+        { name: "Newtown Knights", short: "NWK", word: "KNIGHTS", dir: 1, score: 0, players: [] },
+        { name: "Coral City Sharks", short: "CCS", word: "SHARKS", dir: -1, score: 0, players: [] },
+      ];
+      const KITS = [
+        { name: "Blue", a: 0x1d4fc8, b: 0xe8e8e8 },
+        { name: "Red", a: 0xc42020, b: 0xe8e8e8 },
+        { name: "Green", a: 0x167a3a, b: 0xe8c858 },
+        { name: "Orange", a: 0xff6a10, b: 0x1a1a1a },
+        { name: "Purple", a: 0x5a2fc0, b: 0xe8c858 },
+        { name: "Black", a: 0x18181a, b: 0xd8a020 },
+        { name: "Gold", a: 0xe0a818, b: 0x18306a },
+        { name: "Teal", a: 0x0f9aa0, b: 0xf0f0f0 },
+      ];
+      const RIVAL = { 0: 1, 1: 7, 2: 3, 3: 0, 4: 6, 5: 1, 6: 4, 7: 3 };
+      let kitPick = 0;
+      const hex = (c) => "#" + new THREE.Color(c).getHexString();
+      const fieldMat = new THREE.MeshStandardMaterial({ roughness: 0.92 });
+      function paintField() {
+        const PX = FANCY ? 22 : 13, GW = 140, GD = 76;
+        const cv = document.createElement("canvas");
+        cv.width = GW * PX; cv.height = GD * PX;
+        const g = cv.getContext("2d");
+        const img = g.createImageData(cv.width, cv.height), D = img.data;
+        const BN = 40, blot = new Float32Array(BN * BN).map(() => Math.random());
+        const bl = (u, v) => { const x = u * (BN - 1), y = v * (BN - 1), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, I = Math.min(i + 1, BN - 1), J = Math.min(j + 1, BN - 1); return lerp(lerp(blot[j * BN + i], blot[j * BN + I], fx), lerp(blot[J * BN + i], blot[J * BN + I], fx), fy); };
+        let k = 0;
+        for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++, k += 4) {
+          const wx = x / PX - GW / 2;
+          const stripe = Math.floor((wx + GOAL) / (5 * YD)) & 1;
+          const n = ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0) % 1000 / 1000;
+          const f = 0.86 + 0.12 * n + 0.16 * (bl(x / cv.width, y / cv.height) - 0.5);
+          D[k] = (stripe ? 62 : 52) * f; D[k + 1] = (stripe ? 122 : 104) * f; D[k + 2] = (stripe ? 42 : 34) * f; D[k + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        g.setTransform(PX, 0, 0, PX, (GW / 2) * PX, (GD / 2) * PX);
+        // text is drawn big and shrunk down, so it looks sharp
+        const txt = (s, x, y, size) => { g.save(); g.translate(x, y); g.scale(0.05, 0.05); g.font = "bold " + size * 20 + "px Impact, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, 0, 0); g.restore(); };
+        // end zones in team colors
+        for (const [t, s] of [[0, -1], [1, 1]]) {
+          g.fillStyle = hex(teams[t].color); g.globalAlpha = 0.82;
+          g.fillRect(Math.min(s * GOAL, s * ENDL), -SIDE, 10 * YD, SIDE * 2);
+          g.globalAlpha = 1;
+          g.save(); g.translate(s * (GOAL + 5 * YD), 0); g.rotate(s * Math.PI / 2);
+          g.fillStyle = "rgba(255,255,255,0.9)"; txt(teams[t].word, 0, 0.3, 6.2); g.restore();
+        }
+        const W = "rgba(246,246,240,0.93)";
+        g.strokeStyle = W; g.fillStyle = W;
+        // the white border around the field
+        g.lineWidth = 1.6; g.strokeRect(-ENDL - 0.8, -SIDE - 0.8, ENDL * 2 + 1.6, SIDE * 2 + 1.6);
+        g.lineWidth = 0.12;
+        for (let yd = 0; yd <= 100; yd += 5) {
+          const x = (yd - 50) * YD;
+          g.lineWidth = yd === 0 || yd === 100 ? 0.25 : 0.12;
+          g.beginPath(); g.moveTo(x, -SIDE); g.lineTo(x, SIDE); g.stroke();
+        }
+        g.lineWidth = 0.12;
+        for (let yd = 1; yd < 100; yd++) {
+          if (yd % 5 === 0) continue;
+          const x = (yd - 50) * YD;
+          for (const z of [-SIDE + 0.2, SIDE - 0.8, -6.1, 5.5]) { g.beginPath(); g.moveTo(x, z); g.lineTo(x, z + 0.6); g.stroke(); }
+        }
+        // yard numbers
+        for (let yd = 10; yd <= 90; yd += 10) {
+          const x = (yd - 50) * YD, n = String(yd <= 50 ? yd : 100 - yd);
+          for (const s of [-1, 1]) {
+            g.save(); g.translate(x, s * (SIDE - 8.2 * YD)); g.rotate(s < 0 ? Math.PI : 0);
+            txt(n[0] + " " + (n[1] || ""), 0, 0, 1.75); g.restore();
+          }
+        }
+        // midfield logo
+        g.beginPath(); g.arc(0, 0, 4, 0, 7); g.globalAlpha = 0.85; g.fillStyle = hex(teams[0].color); g.fill(); g.globalAlpha = 1; g.lineWidth = 0.25; g.stroke();
+        g.fillStyle = W; txt("NB", 0, 0.2, 3.2);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        if (fieldMat.map) fieldMat.map.dispose();
+        fieldMat.map = tex; fieldMat.needsUpdate = true;
+      }
+      {
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 76), fieldMat);
+        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+        scene.add(ground);
+        const outside = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x1b2216, roughness: 1 }));
+        outside.rotation.x = -Math.PI / 2; outside.position.y = -0.05;
+        scene.add(outside);
+      }
+      // TV lines: blue = where the ball is, yellow = first down
+      const lineGeo = new THREE.PlaneGeometry(0.28, SIDE * 2);
+      const losLine = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: 0x2a6bff, transparent: true, opacity: 0.85, depthWrite: false }));
+      const fdLine = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: 0xffd21a, transparent: true, opacity: 0.9, depthWrite: false }));
+      for (const l of [losLine, fdLine]) { l.rotation.x = -Math.PI / 2; l.position.y = 0.025; l.renderOrder = 1; scene.add(l); }
+
+      // Goal posts (the yellow "Y") at the back of each end zone
+      {
+        const ym = new THREE.MeshStandardMaterial({ color: 0xffd21a, roughness: 0.4, metalness: 0.2, emissive: 0x332600 });
+        for (const s of [-1, 1]) {
+          const G = new THREE.Group();
+          const tube = (r, h) => new THREE.CylinderGeometry(r, r, h, 12);
+          const base = new THREE.Mesh(tube(0.13, 3.05), ym); base.position.set(1.0, 1.525, 0); G.add(base);
+          const neck = new THREE.Mesh(tube(0.1, 1.0), ym); neck.rotation.z = Math.PI / 2; neck.position.set(0.5, 3.05, 0); G.add(neck);
+          const bar = new THREE.Mesh(tube(0.08, 5.64), ym); bar.rotation.x = Math.PI / 2; bar.position.set(0, 3.05, 0); G.add(bar);
+          for (const z of [-2.82, 2.82]) { const u = new THREE.Mesh(tube(0.06, 6.1), ym); u.position.set(0, 3.05 + 3.05, z); G.add(u); }
+          G.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+          G.position.x = s * ENDL;
+          if (s < 0) G.rotation.y = Math.PI;
+          scene.add(G);
+        }
+      }
+
+      // =====================================================================
+      //  THE STADIUM: stands, crowd, roof, floodlights, ad boards, city
+      // =====================================================================
+      const crowdU = { uTime: { value: 0 }, uCheer: { value: 0 } };
+      const cheerShader = (sh) => {
+        sh.uniforms.uTime = crowdU.uTime; sh.uniforms.uCheer = crowdU.uCheer;
+        sh.vertexShader = "uniform float uTime; uniform float uCheer;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          float ph = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453) * 6.283;
+          transformed.y += uCheer * max(0.0, sin(uTime * 9.0 + ph)) * 0.45 + 0.025 * sin(uTime * 2.0 + ph);`);
+      };
+      const fanBodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9 }); fanBodyMat.onBeforeCompile = cheerShader;
+      const fanHeadMat = new THREE.MeshStandardMaterial({ roughness: 0.8 }); fanHeadMat.onBeforeCompile = cheerShader;
+      fanBodyMat.customProgramCacheKey = fanHeadMat.customProgramCacheKey = () => "fan";
+      const fanBody = new THREE.CylinderGeometry(0.17, 0.21, 0.6, 6).translate(0, 0.3, 0);
+      const fanHead = new THREE.SphereGeometry(0.12, 6, 4).translate(0, 0.72, 0);
+      const concrete = new THREE.MeshStandardMaterial({ color: 0x8a8d93, roughness: 0.95 });
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x1f4fa8, roughness: 0.7 });
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x30343c, roughness: 0.6, metalness: 0.5 });
+      const lightStrip = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.6) });
+      const ROWS = 16, STEP_D = 0.8, STEP_H = 0.45, FRONT_H = 2.0;
+      const shirtCols = [0xd23b3b, 0x2a6ad6, 0xf2f2f2, 0x1b1b1f, 0xf0c419, 0x2f9e57, 0xff7a1a, 0x8c4fd6, 0x6fb4ff, 0x8b5a2b, 0xff6fa8, 0x555b66];
+      const skinCols = [0xf1c8a8, 0xd9a47e, 0xb27652, 0x8a5536, 0x5e3a24, 0xe8b996];
+      function makeStand(len, roof) {
+        const G = new THREE.Group();
+        const steps = [], seats = [];
+        for (let i = 0; i < ROWS; i++) {
+          const h = FRONT_H + i * STEP_H;
+          steps.push(new THREE.BoxGeometry(len, h, STEP_D).translate(0, h / 2, i * STEP_D + STEP_D / 2));
+          seats.push(new THREE.BoxGeometry(len, 0.18, 0.32).translate(0, h + 0.09, i * STEP_D + 0.55));
+        }
+        const backZ = ROWS * STEP_D;
+        steps.push(new THREE.BoxGeometry(len, 15, 0.6).translate(0, 7.5, backZ + 0.3));
+        const st = new THREE.Mesh(mergeGeometries(steps), concrete); st.receiveShadow = true; G.add(st);
+        G.add(new THREE.Mesh(mergeGeometries(seats), seatMat));
+        // the crowd
+        const fill = IS_TOUCH ? 0.5 : 0.85, mats = [];
+        for (let i = 0; i < ROWS; i++) for (let x = -len / 2 + 0.4; x < len / 2 - 0.3; x += 0.62) if (Math.random() < fill) mats.push([x + rand(-0.08, 0.08), FRONT_H + i * STEP_H, i * STEP_D + 0.5]);
+        const bodies = new THREE.InstancedMesh(fanBody, fanBodyMat, mats.length), heads = new THREE.InstancedMesh(fanHead, fanHeadMat, mats.length);
+        const m4 = new THREE.Matrix4(), col = new THREE.Color();
+        mats.forEach(([x, y, z], k) => {
+          m4.makeRotationY(rand(-0.3, 0.3)).setPosition(x, y, z);
+          bodies.setMatrixAt(k, m4); heads.setMatrixAt(k, m4);
+          bodies.setColorAt(k, col.setHex(shirtCols[(Math.random() * shirtCols.length) | 0]));
+          heads.setColorAt(k, col.setHex(skinCols[(Math.random() * skinCols.length) | 0]));
+        });
+        G.add(bodies, heads);
+        if (roof) {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 0.5, 11), darkMetal);
+          r.position.set(0, 16.5, backZ - 4.5); r.rotation.x = -0.06; G.add(r);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(len, 0.15, 0.4), lightStrip);
+          strip.position.set(0, 16.0, backZ - 9.8); G.add(strip);
+          for (let x = -len / 2; x <= len / 2; x += 20) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.6, 16.5, 0.6), darkMetal); c.position.set(x, 8.25, backZ + 0.8); G.add(c); }
+        }
+        scene.add(G);
+        return G;
+      }
+      // long sides (z = -32 far side, z = +32 near side, no roof on the near side so the camera can see)
+      { const s = makeStand(126, true); s.position.z = -32; s.rotation.y = Math.PI; }
+      { const s = makeStand(126, false); s.position.z = 32; }
+      { const s = makeStand(64, true); s.position.x = 64; s.rotation.y = Math.PI / 2; }
+      { const s = makeStand(64, true); s.position.x = -64; s.rotation.y = -Math.PI / 2; }
+
+      // Floodlight towers in the corners
+      {
+        const pole = new THREE.CylinderGeometry(0.5, 0.9, 42, 10);
+        const lampGeo = new THREE.PlaneGeometry(1.0, 0.7);
+        const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 8.4) });
+        for (const [x, z] of [[-76, -46], [76, -46], [-76, 46], [76, 46]]) {
+          const T = new THREE.Group();
+          const p = new THREE.Mesh(pole, darkMetal); p.position.y = 21; T.add(p);
+          const head = new THREE.Group(); head.position.y = 43;
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(9, 5.2, 0.6), darkMetal); head.add(frame);
+          for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const l = new THREE.Mesh(lampGeo, lampMat); l.position.set(-3.75 + i * 1.5, -1.8 + j * 1.2, 0.31); head.add(l); }
+          T.add(head);
+          T.position.set(x, 0, z);
+          scene.add(T);
+          head.lookAt(new THREE.Vector3(0, -30, 0));
+        }
+      }
+
+      // LED ad boards around the field (all made-up companies from Parker's games!)
+      const adTex = (() => {
+        const ads = [["CORAL CITY PIZZA", "#ff5a3c", "#1b0b06"], ["NEWTOWN HARDWARE", "#ffe14a", "#14161c"], ["VOID ISLAND TOURS", "#7af0ff", "#061a26"], ["NOVA BLASTER ARCADE", "#ff7dff", "#16061f"],
+          ["PARKER'S GAMES", "#ffffff", "#0b5d2c"], ["APPLE JUICE CO.", "#a8ff5a", "#132006"], ["NEWTOWN BOWL", "#ffb400", "#1a1206"], ["SLIME-B-GONE", "#6dff9e", "#0a1a10"]];
+        const c = document.createElement("canvas"); c.width = 4096; c.height = 64;
+        const g = c.getContext("2d");
+        const w = c.width / ads.length;
+        ads.forEach(([t, fg, bg], i) => {
+          g.fillStyle = bg; g.fillRect(i * w, 0, w, 64);
+          g.fillStyle = fg; g.font = "bold 40px Impact, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(t, i * w + w / 2, 34);
+        });
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+        return t;
+      })();
+      const adMat = new THREE.MeshBasicMaterial({ map: adTex, color: new THREE.Color(1.35, 1.35, 1.35) });
+      const boards = [];
+      function board(len, x, z, ry) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.9), adMat.clone());
+        m.material.map = adTex.clone(); m.material.map.repeat.x = len / 110; m.material.map.needsUpdate = true;
+        m.position.set(x, 0.45, z); m.rotation.y = ry;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(len, 0.95, 0.2), darkMetal);
+        back.position.set(0, 0, -0.11); m.add(back);
+        scene.add(m); boards.push(m);
+      }
+      board(116, 0, -29.5, 0); board(116, 0, 29.5, Math.PI);
+      for (const s of [-1, 1]) board(46, s * 60, 0, -s * Math.PI / 2);
+
+      // A city far away behind the stadium
+      {
+        const c = document.createElement("canvas"); c.width = 64; c.height = 128;
+        const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 64, 128);
+        for (let y = 2; y < 128; y += 6) for (let x = 2; x < 64; x += 6) if (Math.random() < 0.35) { g.fillStyle = Math.random() < 0.7 ? "#ffd89a" : "#bfe4ff"; g.fillRect(x, y, 3, 3); }
+        const win = new THREE.CanvasTexture(c); win.colorSpace = THREE.SRGBColorSpace; win.wrapS = win.wrapT = THREE.RepeatWrapping;
+        const geos = [];
+        for (let i = 0; i < 90; i++) {
+          const a = rand(0, Math.PI * 2), r = rand(380, 900), w = rand(18, 45), h = rand(25, 150);
+          const gg = new THREE.BoxGeometry(w, h, w);
+          const uv = gg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 20, uv.getY(k) * h / 40);
+          gg.translate(Math.cos(a) * r, h / 2, Math.sin(a) * r * 0.8);
+          geos.push(gg);
+        }
+        scene.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.9, emissive: 0xffffff, emissiveMap: win, emissiveIntensity: 0.9 })));
+      }
+
+
+      // =====================================================================
+      //  THE FOOTBALL
+      // =====================================================================
+      const ballTex = (() => {
+        const c = document.createElement("canvas"); c.width = 256; c.height = 128;
+        const g = c.getContext("2d");
+        const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, "#5a2a12"); gr.addColorStop(0.5, "#7a3a1a"); gr.addColorStop(1, "#5a2a12");
+        g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+        for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); }
+        g.fillStyle = "#f4f0e8";
+        g.fillRect(96, 60, 64, 4);
+        for (let x = 100; x <= 156; x += 8) g.fillRect(x, 54, 3, 16);
+        g.fillRect(20, 0, 8, 128); g.fillRect(228, 0, 8, 128);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      })();
+      const ballGeo = new THREE.SphereGeometry(0.11, 24, 16);
+      ballGeo.rotateZ(Math.PI / 2);
+      const ballMesh = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.55 }));
+      ballMesh.scale.set(1.75 * 1.35, 1.35, 1.35); // footballs are stretched (and a bit bigger so you can see it)
+      ballMesh.castShadow = true;
+      scene.add(ballMesh);
+      const ball = { pos: new THREE.Vector3(0, 0.15, 0), vel: new THREE.Vector3(), state: "dead", carrier: null, target: null, thrower: null, spin: 0 };
+
+      // =====================================================================
+      //  PLAYERS (realistic people from mixamo.com, painted in team colors)
+      // =====================================================================
+      const MODELS = {};
+      {
+        const loader = new GLTFLoader();
+        const buf = (b64) => { const s = atob(b64), a = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) a[k] = s.charCodeAt(k); return a.buffer; };
+        const parse = (b64) => new Promise((ok, bad) => loader.parse(buf(b64), "", ok, bad));
+        try {
+          if (window.PEOPLE_GLB) {
+            const sol = await parse(PEOPLE_GLB.soldier);
+            const clips = {};
+            for (const c of sol.animations) clips[c.name] = c;
+            sol.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+            sol.scene.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(sol.scene);
+            const mats = [];
+            sol.scene.traverse((o) => { if (o.isMesh) mats.push(o.material); });
+            MODELS.p = { scene: sol.scene, height: box.max.y - box.min.y, minY: box.min.y, clips: { idle: clips.Idle, walk: clips.Walk, run: clips.Run } };
+          }
+        } catch (e) { console.warn("Could not load the people models", e); }
+      }
+      $("loading").textContent = MODELS.p ? "" : "(Simple players - the 3D people didn't load)";
+
+      // Repaint the armor: light armor plates -> team color, green cloth -> second color
+      const kitCache = new Map();
+      function kitMaterial(base, a, b) {
+        const key = base.uuid + a + "_" + b;
+        if (kitCache.has(key)) return kitCache.get(key);
+        const m = base.clone();
+        const u = { uK1: { value: new THREE.Color(a) }, uK2: { value: new THREE.Color(b) } };
+        m.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, u);
+          sh.fragmentShader = "uniform vec3 uK1; uniform vec3 uK2;\n" + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+            {
+              vec3 c = diffuseColor.rgb;
+              float l = dot(c, vec3(0.3, 0.59, 0.11));
+              float beige = step(0.12, c.r) * step(0.5 * c.r, c.g) * step(c.g, 0.95 * c.r) * step(c.b, 0.85 * c.g);
+              float olive = step(c.r, c.g * 1.05) * step(c.b, 0.75 * c.g) * step(0.015, c.g);
+              if (beige > 0.5) diffuseColor.rgb = uK1 * clamp(0.25 + 1.6 * l, 0.0, 1.25);
+              else if (olive > 0.5) diffuseColor.rgb = uK2 * clamp(0.3 + 4.0 * l, 0.0, 1.1);
+            }`);
+        };
+        m.customProgramCacheKey = () => "armor";
+        kitCache.set(key, m);
+        return m;
+      }
+
+      function simplePerson(col) {
+        const G = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: col });
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.9, 4, 8), mat); body.position.y = 1.05; body.castShadow = true; G.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), mat); head.position.y = 1.82; G.add(head);
+        return G;
+      }
+
+      const players = [];
+      const OFF = ["QB", "RB", "WR", "WR", "WR", "TE", "OL", "OL", "OL", "OL", "OL"];
+      const DEF = ["DL", "DL", "DL", "DL", "LB", "LB", "LB", "CB", "CB", "S", "S"];
+      function makePlayer(team, i) {
+        const T = teams[team];
+        const p = { team, i, x: 0, z: 0, vx: 0, vz: 0, h: 0, stun: 0, juke: 0, jukeCool: 0, dive: 0, fall: 0, tackleCool: 0, shed: 0, free: 0, route: null, ri: 0, job: "", w: { idle: 1, walk: 0, run: 0 }, num: 0 };
+        p.g = new THREE.Group();
+        if (MODELS.p) {
+          const M = MODELS.p;
+          const inner = SkeletonUtils.clone(M.scene);
+          const s = rand(1.82, 1.95) / M.height;
+          inner.scale.multiplyScalar(s);
+          inner.position.y = -M.minY * s;
+          inner.rotation.y = Math.PI;
+          inner.traverse((m) => { if (m.isMesh) { m.material = kitMaterial(m.material, T.color, T.color2); m.castShadow = true; } });
+          p.g.add(inner);
+          p.mixer = new THREE.AnimationMixer(inner);
+          p.acts = {};
+          for (const k of ["idle", "walk", "run"]) {
+            p.acts[k] = p.mixer.clipAction(M.clips[k]); p.acts[k].play();
+            p.acts[k].time = rand(0, M.clips[k].duration);
+            p.acts[k].setEffectiveWeight(k === "idle" ? 1 : 0);
+          }
+          p.bones = {};
+          inner.traverse((b) => { if (b.isBone) p.bones[b.name.replace("mixamorig", "")] = b; });
+        } else p.g.add(simplePerson(T.color));
+        scene.add(p.g);
+        T.players.push(p); players.push(p);
+        return p;
+      }
+
+      // Turn a bone so it points in a direction (for kicks and dives)
+      const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _bq = new THREE.Quaternion(), _dir = new THREE.Vector3();
+      function pointBone(bone, child, dir, amt = 1) {
+        if (!bone || !child) return;
+        bone.updateWorldMatrix(true, true);
+        bone.getWorldPosition(_a); child.getWorldPosition(_b);
+        _q.setFromUnitVectors(_b.sub(_a).normalize(), dir);
+        if (amt < 1) _q.slerp(new THREE.Quaternion(), 1 - amt);
+        bone.getWorldQuaternion(_bq);
+        bone.parent.getWorldQuaternion(_pq);
+        bone.quaternion.copy(_pq.invert().multiply(_q.multiply(_bq)));
+      }
+
+
+      function animPlayer(p, dt) {
+        const speed = Math.hypot(p.vx, p.vz);
+        p.g.position.set(p.x, 0, p.z);
+        p.g.rotation.set(0, p.h, 0);
+        if (p.fall > 0) {
+          // tackled! fall over (then get back up)
+          const k = Math.min(1, (1.6 - p.fall) / 0.35);
+          p.g.rotateX(-k * 1.35 * (p.fallDir || 1));
+          p.g.position.y = 0.1 * k;
+        } else if (p.dive > 0) {
+          p.g.rotateX(Math.min(1, (0.6 - p.dive) / 0.2) * 1.2);
+        } else if (p.stance) {
+          p.g.rotateX(0.35);
+        }
+        if (!p.mixer) return;
+        const want = { idle: speed < 0.4 ? 1 : 0, walk: speed >= 0.4 && speed < 3.8 ? 1 : 0, run: speed >= 3.8 ? 1 : 0 };
+        const k = 1 - Math.exp(-10 * dt);
+        for (const n in p.acts) { p.w[n] = lerp(p.w[n], want[n], k); p.acts[n].setEffectiveWeight(p.w[n]); }
+        p.acts.walk.timeScale = clamp(speed / 1.5, 0.5, 2.2);
+        p.acts.run.timeScale = clamp(speed / 6.2, 0.75, 1.45);
+        p.mixer.update(dt);
+        const B = p.bones;
+        if (p.throwT > 0) {
+          // throwing arm
+          const t = 1 - p.throwT / 0.35, a = -1.2 + t * 2.4;
+          _dir.set(Math.sin(p.h) * Math.sin(a) * 0.8, Math.cos(a) * 0.9 + 0.3, Math.cos(p.h) * Math.sin(a) * 0.8).normalize();
+          pointBone(B.RightArm, B.RightForeArm, _dir); pointBone(B.RightForeArm, B.RightHand, _dir);
+        } else if (p.kickT > 0) {
+          const t = 1 - p.kickT / 0.3, a = -0.7 + t * 2.4;
+          _dir.set(Math.sin(p.h) * Math.sin(a), -Math.cos(a), Math.cos(p.h) * Math.sin(a)).normalize();
+          pointBone(B.RightUpLeg, B.RightLeg, _dir); pointBone(B.RightLeg, B.RightFoot, _dir);
+        } else if (p.reach > 0 || ball.carrier === p) {
+          // hands out to catch / holding the ball
+          _dir.set(Math.sin(p.h), ball.carrier === p ? -0.35 : 0.5, Math.cos(p.h)).normalize();
+          pointBone(B.RightArm, B.RightForeArm, _dir, ball.carrier === p ? 0.55 : 1);
+          if (p.reach > 0) pointBone(B.LeftArm, B.LeftForeArm, _dir);
+        } else if (p.block > 0) {
+          _dir.set(Math.sin(p.h), 0.1, Math.cos(p.h)).normalize();
+          pointBone(B.RightArm, B.RightForeArm, _dir, 0.8); pointBone(B.LeftArm, B.LeftForeArm, _dir, 0.8);
+        }
+      }
+
+      // Number signs over the receivers' heads
+      const numSprites = [];
+      for (let n = 1; n <= 5; n++) {
+        const c = document.createElement("canvas"); c.width = c.height = 64;
+        const g = c.getContext("2d");
+        g.fillStyle = "#ffb400"; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill();
+        g.lineWidth = 4; g.strokeStyle = "#fff"; g.stroke();
+        g.fillStyle = "#111"; g.font = "bold 40px Impact, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 32, 35);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+        s.scale.set(0.8, 0.8, 1); s.renderOrder = 10; s.visible = false;
+        scene.add(s); numSprites.push(s);
+      }
+      const markRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.82, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.4, 0.2), transparent: true, opacity: 0.9, depthWrite: false }));
+      markRing.rotation.x = -Math.PI / 2; markRing.renderOrder = 2; scene.add(markRing);
+
+      // =====================================================================
+      //  SOUNDS (made with the Web Audio API, no sound files needed)
+      // =====================================================================
+      let AC = null, crowdGain = null, noiseBuf = null;
+      function initAudio() {
+        if (AC) return;
+        try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 700; bp.Q.value = 0.5;
+        crowdGain = AC.createGain(); crowdGain.gain.value = 0.05;
+        src.connect(bp).connect(crowdGain).connect(AC.destination); src.start();
+      }
+      function noise(dur, freq, type, vol) {
+        if (!AC) return;
+        const s = AC.createBufferSource(); s.buffer = noiseBuf;
+        const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+        const g = AC.createGain(); const t = AC.currentTime;
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        s.connect(f).connect(g).connect(AC.destination); s.start(t, Math.random()); s.stop(t + dur);
+      }
+      function sfxKick(power) {
+        if (!AC) return;
+        const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+        o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+        g.gain.setValueAtTime(0.25 + 0.4 * power, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.15);
+        noise(0.05, 1800, "highpass", 0.08 + 0.15 * power);
+      }
+      function sfxWhistle(times = 1, long = 0.35) {
+        if (!AC) return;
+        for (let i = 0; i < times; i++) {
+          const t = AC.currentTime + i * (long + 0.12);
+          const o = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain(), g = AC.createGain();
+          o.frequency.value = 2750; lfo.frequency.value = 38; lg.gain.value = 140;
+          lfo.connect(lg).connect(o.frequency);
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.setValueAtTime(0.12, t + long); g.gain.linearRampToValueAtTime(0, t + long + 0.05);
+          o.connect(g).connect(AC.destination); o.start(t); lfo.start(t); o.stop(t + long + 0.1); lfo.stop(t + long + 0.1);
+        }
+      }
+      function crowd(level, secs) {
+        if (!crowdGain) return;
+        const t = AC.currentTime, g = crowdGain.gain;
+        g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+        g.linearRampToValueAtTime(level, t + 0.25); g.linearRampToValueAtTime(0.05, t + secs);
+      }
+
+
+      // =====================================================================
+      //  GAME STATE
+      // =====================================================================
+      let userTDs = 0, state = "menu", diffName = "normal", qLen = 120, quarter = 1, clockT = 0, camMode = 0;
+      let off = 0, los = 0, fdX = 0, down = 1, phase = "call", phaseT = 0, playT = 0, play = null, defCall = "cover", user = null, playResult = null, lastTouch = null, firstHalfStarter = 0, snapCount = 0;
+      const DIFF = {
+        easy: { spd: 0.88, tackle: 0.34, shed: 0.7, read: 1.25, acc: 1.5 },
+        normal: { spd: 0.96, tackle: 0.48, shed: 1.0, read: 1.0, acc: 1.0 },
+        hard: { spd: 1.02, tackle: 0.62, shed: 1.3, read: 0.8, acc: 0.7 },
+      };
+      const MATE = { spd: 0.97, tackle: 0.66, shed: 1.0, read: 1.0, acc: 1.0 };
+      const sk = (p) => (p.team === 0 ? MATE : DIFF[diffName]);
+      const yardOf = (x) => Math.round(50 + x / YD);
+
+      function buildTeams() {
+        for (const p of players) scene.remove(p.g);
+        players.length = 0;
+        const my = KITS[kitPick], th = KITS[RIVAL[kitPick]];
+        teams[0].color = my.a; teams[0].color2 = my.b;
+        teams[1].color = th.a; teams[1].color2 = th.b;
+        for (const T of teams) { T.players = []; T.score = 0; }
+        for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) makePlayer(t, i);
+        $("c0").style.background = hex(my.a); $("c1").style.background = hex(th.a);
+        $("n0").textContent = teams[0].short; $("n1").textContent = teams[1].short;
+        paintField();
+      }
+
+      // ---------- banner + tips ----------
+      let bannerT = 0;
+      function banner(text, secs, small) {
+        $("banner").innerHTML = text + (small ? "<small>" + small + "</small>" : "");
+        $("banner").classList.add("show");
+        bannerT = secs;
+      }
+      const tip = (t) => { $("tip").textContent = t || ""; };
+      const ord = (n) => ["", "1st", "2nd", "3rd", "4th"][n];
+      function spotText(x, team) {
+        const yd = yardOf(x), own = teams[team].dir > 0 ? yd <= 50 : yd >= 50;
+        const n = yd <= 50 ? yd : 100 - yd;
+        return n === 50 ? "MIDFIELD" : (own ? "OWN " : "OPP ") + n;
+      }
+      function updateBoard() {
+        $("s0").textContent = teams[0].score; $("s1").textContent = teams[1].score;
+        $("board").className = "ball" + off;
+        const toGo = Math.abs(fdX - los) / YD;
+        const goal = Math.abs(fdX - teams[off].dir * GOAL) < 0.01;
+        $("down").textContent = ord(down) + " & " + (goal ? "Goal" : Math.max(1, Math.round(toGo))) + " · " + spotText(los, off);
+        const left = Math.max(0, qLen - clockT);
+        $("qtr").textContent = "Q" + quarter + " " + Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
+      }
+
+      // =====================================================================
+      //  PLAYS (routes are [steps forward, steps toward the middle])
+      // =====================================================================
+      const PLAYS = {
+        deep: { name: "Deep Pass", desc: "Long bombs down the field", kind: "pass",
+          routes: { 2: [[32, 0]], 3: [[12, 0], [30, 9]], 4: [[24, 2]], 5: [[6, 0], [8, -7]], 1: [[1, 0], [3, -8]] } },
+        short: { name: "Short Pass", desc: "Quick, safe throws", kind: "pass",
+          routes: { 2: [[4, 0], [10, 9]], 3: [[10, 0], [8, 1.5]], 4: [[6, 0], [6, -9]], 5: [[3, 0], [4, 16]], 1: [[-1, -5], [4, -10]] } },
+        run: { name: "Run", desc: "Hand it to the running back", kind: "run", routes: {} },
+        fg: { name: "Field Goal", desc: "Kick it for 3 points", kind: "fg" },
+        punt: { name: "Punt", desc: "Kick it far away", kind: "punt" },
+      };
+      const DEFPLAYS = {
+        cover: { name: "Cover", desc: "Guard the receivers" },
+        blitz: { name: "Blitz", desc: "Rush the quarterback!" },
+      };
+      const routeSVG = {
+        deep: '<path d="M20 50 V6 M55 50 V30 L80 8 M90 50 V14 M70 50 V40 L95 36" />',
+        short: '<path d="M20 50 V40 L45 28 M90 50 V30 L86 34 M70 50 V40 L95 40 M55 50 V46 L25 44" />',
+        run: '<path d="M55 50 L58 30 L52 8" stroke-dasharray="5 3"/>',
+        fg: '<path d="M55 50 Q60 0 55 6 M45 12 H65 M45 12 V2 M65 12 V2" />',
+        punt: '<path d="M55 50 Q75 -10 100 30" />',
+        cover: '<circle cx="25" cy="20" r="9"/><circle cx="55" cy="14" r="9"/><circle cx="85" cy="20" r="9"/>',
+        blitz: '<path d="M25 10 L45 44 M55 6 L55 44 M85 10 L65 44" />',
+      };
+
+      function showCalls() {
+        const C = $("calls");
+        C.innerHTML = "";
+        let opts;
+        if (off === 0) {
+          opts = ["deep", "short", "run"];
+          if (down === 4) { const dist = Math.abs(ENDL - los) / YD + 7; if (dist <= 55) opts.push("fg"); opts.push("punt"); }
+        } else opts = ["cover", "blitz"];
+        opts.forEach((k, i) => {
+          const P = PLAYS[k] || DEFPLAYS[k];
+          const d = document.createElement("div");
+          d.className = "call";
+          d.innerHTML = `<span class="k">${i + 1}</span><div class="n">${P.name}</div><div class="d">${P.desc}</div><svg viewBox="0 0 110 54" fill="none" stroke="#ffb400" stroke-width="3" stroke-linecap="round">${routeSVG[k]}</svg>`;
+          d.onclick = () => pickPlay(k);
+          d.ontouchstart = (e) => { e.stopPropagation(); pickPlay(k); };
+          C.appendChild(d);
+        });
+        C.dataset.opts = opts.join(",");
+        C.classList.remove("hidden");
+        tip(off === 0 ? "Pick a play!" : "You're on DEFENSE! Pick a play.");
+      }
+
+      // ---------- line up for the play ----------
+      function lineUp() {
+        const O = teams[off], Dt = teams[1 - off], d = O.dir;
+        const place = (p, fx, z, role) => { Object.assign(p, { x: los + d * fx, z, vx: 0, vz: 0, h: d > 0 ? Math.PI / 2 : -Math.PI / 2, role, stun: 0, fall: 0, dive: 0, juke: 0, route: null, ri: 0, shed: 0, free: 0, reach: 0, block: 0, throwT: 0, kickT: 0, target: null, stance: false, num: 0, tackleCool: 0 }); };
+        const ol = [-2.6, -1.3, 0, 1.3, 2.6];
+        const zMid = clamp(0, -SIDE + 20, SIDE - 20);
+        O.players.forEach((p, i) => {
+          const r = OFF[i];
+          if (i === 0) place(p, -4.6, zMid, "QB");
+          else if (i === 1) place(p, -6.4, zMid + 1.4, "RB");
+          else if (i === 2) place(p, -0.8, -SIDE + 4.5, "WR");
+          else if (i === 3) place(p, -0.8, SIDE - 5, "WR");
+          else if (i === 4) place(p, -1.4, -SIDE + 11, "WR");
+          else if (i === 5) place(p, -0.8, 4.2, "TE");
+          else { place(p, -0.6, ol[i - 6], "OL"); p.stance = true; }
+        });
+        // receivers get numbers: 1 = RB, 2/3/4 = WRs, 5 = TE
+        O.players[1].num = 1; O.players[2].num = 2; O.players[3].num = 3; O.players[4].num = 4; O.players[5].num = 5;
+        const dl = [-3.6, -1.2, 1.2, 3.6];
+        Dt.players.forEach((p, i) => {
+          const r = DEF[i];
+          if (r === "DL") { place(p, 0.9, dl[i], "DL"); p.stance = true; }
+          else if (r === "LB") place(p, 5, [-5, 0, 5][i - 4], "LB");
+          else if (r === "CB") { const w = O.players[i === 7 ? 2 : 3]; place(p, 6, w.z + (i === 7 ? 1 : -1), "CB"); }
+          else place(p, 14, i === 9 ? -9 : 9, "S");
+          p.h = -O.players[0].h;
+        });
+        // who covers who
+        const Op = O.players;
+        Dt.players[7].target = Op[2]; Dt.players[8].target = Op[3]; Dt.players[9].target = Op[4]; Dt.players[4].target = Op[5]; Dt.players[6].target = Op[1];
+        ball.state = "held"; ball.carrier = Op[0]; ball.target = null;
+        ball.pos.set(los, 0.15, zMid);
+        lastTouch = null;
+        losLine.position.x = los; fdLine.position.x = fdX;
+        fdLine.visible = Math.abs(fdX - O.dir * GOAL) > 0.01;
+        // pick who you control
+        user = off === 0 ? Op[0] : Dt.players[5];
+      }
+
+      function pickPlay(k) {
+        if (phase !== "call") return;
+        $("calls").classList.add("hidden");
+        if (off === 0) { play = PLAYS[k]; play.key = k; defCall = Math.random() < (diffName === "hard" ? 0.35 : 0.22) ? "blitz" : "cover"; }
+        else {
+          defCall = k;
+          // the computer picks its play
+          const toGo = Math.abs(fdX - los) / YD, fgDist = Math.abs(ENDL - Math.abs(los)) / YD + 7;
+          let pk;
+          if (down === 4 && toGo > 2) pk = fgDist <= 45 ? "fg" : "punt";
+          else { const r = Math.random(); pk = r < 0.38 ? "run" : r < 0.78 ? "short" : "deep"; if (toGo > 9 && pk === "run" && Math.random() < 0.6) pk = "short"; }
+          play = PLAYS[pk]; play.key = pk;
+        }
+        lineUp();
+        phase = "set"; phaseT = 1.3;
+        if (play.kind === "fg" || play.kind === "punt") setupKick();
+        tip(off === 0 ? (play.kind === "pass" ? "Press 1-5 to throw to that receiver!" : play.kind === "run" ? "Run it! Space = juke" : "") : "Space = dive tackle · Q = switch player");
+        showRecvButtons(off === 0 && play.kind === "pass");
+        banner(play.name.toUpperCase(), 1.0, off === 1 ? "They're running a play..." : "");
+        if (off === 1) $("banner").innerHTML = "DEFENSE<small>" + DEFPLAYS[defCall].name + "!</small>";
+      }
+
+      // kicking plays: the kicker lines up 7 yards back
+      function setupKick() {
+        const O = teams[off], d = O.dir, k = O.players[1];
+        k.x = los - d * 7 * YD; k.z = 0; k.role = "K";
+        ball.state = "held"; ball.carrier = k;
+      }
+
+      function snap() {
+        phase = "live"; playT = 0; snapCount++;
+        sfxWhistle(1, 0.15);
+        tip(off === 0 && play.kind === "pass" ? "Throw it: press 1-5!" : "");
+        for (const p of players) p.stance = false;
+        const O = teams[off], Dt = teams[1 - off], d = O.dir;
+        if (play.kind === "fg" || play.kind === "punt") { kickPlay(); return; }
+        // routes
+        if (play.kind === "pass") {
+          for (const p of O.players) {
+            const r = play.routes[p.num];
+            if (!r) continue;
+            const inward = p.num === 1 ? 1 : -sign(p.z);
+            p.route = r.map(([f, s]) => [p.x + d * f * YD, clamp(p.z + inward * s * YD, -SIDE + 1, SIDE - 1)]);
+            p.ri = 0;
+          }
+        }
+        for (const p of Dt.players) p.shed = rand(2.6, 4.4) / (p.team === 1 ? DIFF[diffName].shed : 1) * (p.role === "LB" ? 0.6 : 1);
+        crowd(0.12, 2);
+      }
+
+      // =====================================================================
+      //  INPUT: keyboard, touch, game controller
+      // =====================================================================
+      const keys = {}, pressed = {};
+      addEventListener("keydown", (e) => {
+        if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+        if (e.repeat) return;
+        keys[e.code] = true; pressed[e.code] = true;
+      });
+      addEventListener("keyup", (e) => { keys[e.code] = false; });
+      addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+      const touch = { x: 0, z: 0, id: null, ox: 0, oy: 0, btn: {}, pressed: {} };
+      addEventListener("touchstart", (e) => {
+        initAudio();
+        for (const t of e.changedTouches) {
+          const b = t.target.closest && t.target.closest(".tb");
+          if (b) { const n = b.dataset.b; touch.btn[n] = true; touch.pressed[n] = true; b.classList.add("down"); b._id = t.identifier; continue; }
+          if (t.target.closest && t.target.closest(".call")) continue;
+          if (state === "play" && t.clientX < innerWidth * 0.5 && touch.id === null) {
+            touch.id = t.identifier; touch.ox = t.clientX; touch.oy = t.clientY;
+            const st = $("stick"); st.style.display = "block"; st.style.left = t.clientX - 65 + "px"; st.style.top = t.clientY - 65 + "px";
+          }
+        }
+      }, { passive: true });
+      addEventListener("touchmove", (e) => {
+        for (const t of e.changedTouches) if (t.identifier === touch.id) {
+          let dx = t.clientX - touch.ox, dy = t.clientY - touch.oy; const d = Math.hypot(dx, dy), m = 55;
+          if (d > m) { dx *= m / d; dy *= m / d; }
+          touch.x = dx / m; touch.z = dy / m;
+          $("knob").style.left = 40 + dx + "px"; $("knob").style.top = 40 + dy + "px";
+        }
+      }, { passive: true });
+      const touchEnd = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === touch.id) { touch.id = null; touch.x = touch.z = 0; $("stick").style.display = "none"; $("knob").style.left = $("knob").style.top = "40px"; }
+          document.querySelectorAll(".tb").forEach((b) => { if (b._id === t.identifier) { touch.btn[b.dataset.b] = false; b.classList.remove("down"); b._id = null; } });
+        }
+      };
+      addEventListener("touchend", touchEnd); addEventListener("touchcancel", touchEnd);
+      function showRecvButtons(on) {
+        const R = $("tRecv"); R.innerHTML = "";
+        if (!on || !IS_TOUCH) return;
+        for (let n = 1; n <= 5; n++) { const b = document.createElement("div"); b.className = "tb"; b.dataset.b = "r" + n; b.textContent = n; R.appendChild(b); }
+      }
+
+      let padPrev = [];
+      function readInput() {
+        const I = { x: 0, z: 0, sprint: false, act: false, sw: false, pause: false, cam: false, num: 0 };
+        let mx = 0, mz = 0;
+        if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+        if (keys.KeyD || keys.ArrowRight) mx += 1;
+        if (keys.KeyW || keys.ArrowUp) mz -= 1;
+        if (keys.KeyS || keys.ArrowDown) mz += 1;
+        mx += touch.x; mz += touch.z;
+        I.sprint = keys.ShiftLeft || keys.ShiftRight || touch.btn.sprint;
+        I.act = pressed.Space || touch.pressed.act;
+        I.sw = pressed.KeyQ || touch.pressed.switch;
+        I.pause = pressed.KeyP || pressed.Escape || touch.pressed.pause;
+        I.cam = pressed.KeyC;
+        for (let n = 1; n <= 5; n++) if (pressed["Digit" + n] || pressed["Numpad" + n] || touch.pressed["r" + n]) I.num = n;
+        const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g) : null;
+        if (pad) {
+          const ax = pad.axes[0] || 0, az = pad.axes[1] || 0;
+          if (Math.hypot(ax, az) > 0.2) { mx += ax; mz += az; }
+          const b = (i) => pad.buttons[i] && pad.buttons[i].pressed, now = (i) => b(i) && !padPrev[i];
+          if (b(14)) mx -= 1; if (b(15)) mx += 1; if (b(12)) mz -= 1; if (b(13)) mz += 1;
+          I.sprint = I.sprint || b(7);
+          const throwing = phase === "live" && ball.state === "held" && user && ball.carrier === user && user.role === "QB";
+          const map = { 0: 1, 1: 2, 2: 3, 3: 4, 5: 5 };
+          for (const k in map) if (now(+k)) { if (throwing || phase === "call") I.num = map[k]; else if (+k === 0) I.act = true; }
+          if (now(4)) I.sw = true;
+          if (now(9)) I.pause = true;
+          if (now(8)) I.cam = true;
+          padPrev = pad.buttons.map((x) => x.pressed);
+        }
+        const l = Math.hypot(mx, mz);
+        if (l > 1) { mx /= l; mz /= l; }
+        // turn the stick into field directions (the camera looks down the field)
+        const cd = camDir();
+        I.x = -mz * cd; I.z = mx * cd;
+        for (const k in pressed) delete pressed[k];
+        touch.pressed = {};
+        return I;
+      }
+      const camDir = () => (camMode === 1 ? 1 : teams[off].dir);
+
+      // =====================================================================
+      //  PLAY LOGIC
+      // =====================================================================
+      function throwTo(qb, r) {
+        const dx0 = r.x - qb.x, dz0 = r.z - qb.z, d0 = Math.hypot(dx0, dz0);
+        const t = clamp(d0 / 21 + 0.3, 0.55, 1.9);
+        // lead the receiver: where will they be?
+        let tx = r.x + r.vx * t, tz = r.z + r.vz * t;
+        if (r.route && r.ri < r.route.length) { const [rx, rz] = r.route[r.route.length - 1]; const rem = Math.hypot(rx - r.x, rz - r.z); if (rem < 7 * t) { tx = lerp(tx, rx, 0.5); tz = lerp(tz, rz, 0.5); } }
+        const pressure = teams[1 - qb.team].players.some((q) => Math.hypot(q.x - qb.x, q.z - qb.z) < 2.5);
+        const err = (0.35 + d0 * 0.018 + (pressure ? 0.9 : 0)) * (qb.team === 1 ? DIFF[diffName].acc : 0.9);
+        tx += (Math.random() - 0.5) * 2 * err; tz += (Math.random() - 0.5) * 2 * err;
+        tz = clamp(tz, -SIDE + 0.5, SIDE - 0.5);
+        const sx = qb.x, sz = qb.z, sy = 2.0, ty = 1.35;
+        ball.state = "air"; ball.carrier = null; ball.target = r; ball.thrower = qb;
+        ball.pos.set(sx, sy, sz);
+        ball.vel.set((tx - sx) / t, (ty - sy + 0.5 * 9.81 * t * t) / t, (tz - sz) / t);
+        ball.land = [tx, tz]; ball.flight = t; ball.fT = 0;
+        qb.throwT = 0.35;
+        r.route = null; r.goTo = [tx, tz];
+        // nearby defenders go for the ball too (after a moment)
+        for (const q of teams[1 - qb.team].players) if (Math.hypot(q.x - tx, q.z - tz) < 9) q.breakT = 0.25 + Math.random() * 0.25 * (q.team === 1 ? DIFF[diffName].read : 1);
+        sfxKick(0.25);
+        showRecvButtons(false);
+        tip("");
+      }
+
+      function kickPlay() {
+        const O = teams[off], k = ball.carrier, d = O.dir;
+        k.kickT = 0.3;
+        if (play.kind === "fg") {
+          const dist = Math.abs(d * ENDL - k.x) / YD;
+          const sx = k.x, sz = k.z, tx = d * (ENDL + 3), err = Math.max(0, dist - 18) * 0.13 * (off === 1 ? DIFF[diffName].acc : 1) + 0.3;
+          const tz = (Math.random() - 0.5) * 2 * err;
+          const t = clamp(dist / 28, 1.1, 2.6);
+          ball.vel.set((tx - sx) / t, (4.8 + dist * 0.07 - 0.2 + 0.5 * 9.81 * t * t) / t, (tz - sz) / t);
+        } else {
+          const t = 4.0, dist = rand(38, 48) * YD;
+          ball.vel.set(d * dist / t, 0.5 * 9.81 * t, rand(-4, 4) / t);
+        }
+        ball.state = "kick"; ball.carrier = null; ball.pos.set(k.x + d * 0.4, 0.3, k.z);
+        sfxKick(1);
+      }
+
+      function giveBall(p) {
+        ball.state = "carried"; ball.carrier = p; ball.target = null;
+        lastTouch = p;
+        if (p.team === 0) user = p;
+      }
+
+      function endPlay(kind, x, info) {
+        if (phase !== "live") return;
+        phase = "dead"; phaseT = 2.4;
+        playResult = { kind, x, info };
+        clockT += 4; // the time between plays
+        showRecvButtons(false);
+        tip("");
+        for (const n of numSprites) n.visible = false;
+      }
+
+      // decide what happens after the play
+      function resolvePlay() {
+        const r = playResult, O = teams[off], d = O.dir;
+        const nextDrive = (team, yardLine) => { off = team; los = teams[team].dir * (yardLine - 50) * YD; down = 1; fdX = clamp(los + teams[team].dir * 10 * YD, -GOAL, GOAL); };
+        if (r.kind === "td") {
+          const T = teams[r.info.team];
+          T.score += 6;
+          if (r.info.team === 0) userTDs++;
+          const xp = Math.random() < 0.95;
+          if (xp) T.score += 1;
+          banner("TOUCHDOWN!", 3.2, (r.info.team === 0 ? "Amazing! " : T.name + " score. ") + (xp ? "Extra point is GOOD (+7)" : "Extra point missed (+6)"));
+          crowd(r.info.team === 0 ? 0.75 : 0.35, 5); crowdU.uCheer.value = 1;
+          nextDrive(1 - r.info.team, 25);
+        } else if (r.kind === "fgGood") {
+          O.score += 3; banner("IT'S GOOD!", 2.5, "Field goal +3"); crowd(off === 0 ? 0.6 : 0.3, 3); crowdU.uCheer.value = 0.7;
+          nextDrive(1 - off, 25);
+        } else if (r.kind === "fgMiss") {
+          banner("NO GOOD!", 2.2, "The kick missed"); crowd(0.25, 2);
+          nextDrive(1 - off, clamp(yardTeam(los, 1 - off), 20, 99));
+        } else if (r.kind === "punt") {
+          const spot = clamp(r.x, -GOAL + 10 * YD, GOAL - 10 * YD);
+          banner("PUNT", 1.8, teams[1 - off].name + " get the ball");
+          nextDrive(1 - off, yardTeam(spot, 1 - off));
+        } else if (r.kind === "safety") {
+          teams[1 - r.info.team].score += 2; banner("SAFETY!", 2.5, "+2 points"); crowd(0.5, 3);
+          nextDrive(1 - r.info.team, 35);
+        } else if (r.kind === "int") {
+          banner("INTERCEPTED!", 2.4, r.info.team === 0 ? "You stole it!" : "Oh no, they caught it!");
+          crowd(r.info.team === 0 ? 0.6 : 0.3, 3);
+          const y = yardTeam(r.x, r.info.team);
+          nextDrive(r.info.team, y < 1 ? 20 : Math.min(y, 99)); // caught in your own end zone = touchback
+        } else {
+          // tackled, out of bounds, or incomplete pass
+          const spot = r.kind === "inc" ? los : clamp(r.x, -GOAL + YD * 0.5, GOAL - YD * 0.5);
+          const gained = (spot - los) * d / YD;
+          let title = r.kind === "inc" ? "INCOMPLETE" : r.kind === "sack" ? "SACKED!" : r.kind === "oob" ? "OUT OF BOUNDS" : "TACKLED";
+          let small = r.kind === "inc" ? "" : (gained >= 0 ? "Gain of " : "Loss of ") + Math.abs(Math.round(gained)) + (Math.abs(Math.round(gained)) === 1 ? " yard" : " yards");
+          los = spot;
+          if ((spot - fdX) * d >= -0.01) { down = 1; fdX = clamp(los + d * 10 * YD, -GOAL, GOAL); title = "FIRST DOWN!"; crowd(off === 0 ? 0.35 : 0.15, 2); }
+          else if (++down > 4) { banner("TURNOVER ON DOWNS", 2.2, teams[1 - off].name + " get the ball"); nextDrive(1 - off, yardTeam(los, 1 - off)); updateBoard(); return; }
+          banner(title, 1.8, small);
+        }
+        updateBoard();
+      }
+      const yardTeam = (x, team) => Math.round(teams[team].dir > 0 ? 50 + x / YD : 50 - x / YD);
+
+      // ---------- tackling ----------
+      function tryTackle(q, c, dt) {
+        if (q.tackleCool > 0 || q.stun > 0 || q.fall > 0) return;
+        const reach = q.dive > 0 ? 1.6 : 0.95;
+        if (Math.hypot(q.x - c.x, q.z - c.z) > reach) return;
+        q.tackleCool = 0.5;
+        let p = q === user ? 0.9 : sk(q).tackle;
+        if (q.dive > 0) p = Math.max(p, 0.8);
+        if (c.juke > 0) p *= 0.2;
+        if (c === user && c.sprintOn) p *= 0.85;
+        if (c.role === "QB" && ball.state === "held") p = Math.max(p, 0.85);
+        if (Math.random() < p) {
+          c.fall = 1.6; c.fallDir = 1; q.fall = 1.4; q.fallDir = -1;
+          sfxKick(0.6);
+          const sack = c.role === "QB" && ball.state === "held" && play.kind === "pass";
+          const own = teams[c.team].dir * c.x < -GOAL;
+          endPlay(own ? "safety" : c.team !== off ? "int" : sack ? "sack" : "tackle", c.x, { team: c.team });
+        } else {
+          q.stun = 0.7; q.fall = 0.9; q.fallDir = 1; // missed and fell down
+          if (c.team === 0) banner("MISSED TACKLE!", 0.8);
+        }
+      }
+
+      // =====================================================================
+      //  MOVING EVERYONE
+      // =====================================================================
+      function goTo(p, tx, tz, sp, acc = 16) {
+        const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+        if (d < 0.25) return { vx: 0, vz: 0, acc };
+        const v = Math.min(sp, d * 2.5);
+        return { vx: (dx / d) * v, vz: (dz / d) * v, acc };
+      }
+      const SPEED = { QB: 6.4, RB: 7.3, WR: 7.7, TE: 6.8, OL: 5.0, DL: 5.9, LB: 6.8, CB: 7.5, S: 7.3, K: 6 };
+
+      function carrierAI(p) {
+        const d = teams[p.team].dir, sp = SPEED[p.role] * sk(p).spd;
+        let dx = d, dz = 0;
+        for (const q of teams[1 - p.team].players) {
+          if (q.fall > 0) continue;
+          const ox = p.x - q.x, oz = p.z - q.z, od = Math.hypot(ox, oz);
+          if (od < 7 && (q.x - p.x) * d > -2) { const w = (1 - od / 7) * 1.4; dz += (oz / (od || 1)) * w + (Math.abs(oz) < 0.5 ? (p.z > 0 ? -w : w) : 0); dx -= (ox === 0 ? 0 : 0); }
+        }
+        if (Math.abs(p.z) > SIDE - 3) dz -= sign(p.z) * 0.8;
+        const l = Math.hypot(dx, dz);
+        return { vx: (dx / l) * sp, vz: (dz / l) * sp, acc: 14 };
+      }
+
+      function aiMove(p, dt) {
+        const O = teams[off], d = O.dir, s = sk(p), c = ball.carrier, sp = SPEED[p.role] * s.spd;
+        const isOff = p.team === off;
+        if (ball.state === "kick") {
+          if (isOff) return goTo(p, p.x + d * 3, p.z, 3);
+          return { vx: 0, vz: 0, acc: 10 };
+        }
+        // after a turnover the "offense" changes: chase whoever has the ball
+        if (c && c.team !== p.team) {
+          if (c === p) return carrierAI(p);
+          const cd = Math.hypot(c.x - p.x, c.z - p.z);
+          // blockers on offense (before the throw) keep blocking the rushers
+          if (ball.state === "held" && c.role === "QB") {
+            if (p.role === "DL" || (p.role === "LB" && (defCall === "blitz" || p.i === 5 && play.kind === "run"))) return rush(p, c, sp, dt);
+            if (play.kind === "run" && playT < 0.4) return { vx: 0, vz: 0, acc: 10 };
+            return cover(p, sp);
+          }
+          const lead = Math.min(cd / sp, 1.2) * 0.6;
+          return rush(p, { x: c.x + c.vx * lead, z: c.z + c.vz * lead }, p.breakT !== undefined && p.breakT > 0 ? sp * 0.5 : sp * (cd < 6 ? 1 : 0.97), dt);
+        }
+        if (c && c.team === p.team) {
+          if (c === p) return carrierAI(p);
+          if (ball.state === "held" && c.role === "QB") {
+            // pass/run play still going: run routes and block
+            if (p.role === "OL" || (play.kind === "run" && (p.role === "TE" || p.role === "WR"))) return blockMove(p, sp, dt);
+            if (p.route) return routeMove(p, sp);
+            if (p.role === "RB" && play.kind === "pass") return blockMove(p, sp, dt);
+            if (p.role === "RB" && play.kind === "run") return goTo(p, c.x + d * 0.2, c.z + 0.6, 6);
+            return { vx: 0, vz: 0, acc: 10 };
+          }
+          // someone has the ball: block for them
+          return blockMove(p, sp, dt, c);
+        }
+        if (ball.state === "air") {
+          if (p.goTo) return goTo(p, p.goTo[0], p.goTo[1], sp * 1.02);
+          if (p.breakT !== undefined && p.breakT <= 0 && !isOff) return goTo(p, ball.land[0], ball.land[1], sp);
+          if (!isOff) return cover(p, sp);
+          return goTo(p, p.x, p.z, 2);
+        }
+        return { vx: 0, vz: 0, acc: 10 };
+      }
+
+      function routeMove(p, sp) {
+        const [rx, rz] = p.route[Math.min(p.ri, p.route.length - 1)];
+        if (Math.hypot(rx - p.x, rz - p.z) < 0.8 && p.ri < p.route.length) p.ri++;
+        if (p.ri >= p.route.length) return { vx: p.vx * 0.9, vz: p.vz * 0.9, acc: 8 };
+        return goTo(p, rx, rz, sp, 20);
+      }
+
+      // stay with your receiver (or your zone)
+      function cover(p, sp) {
+        const d = teams[off].dir;
+        if (p.target) {
+          const r = p.target;
+          const tx = r.x + r.vx * 0.15 + d * 1.6, tz = r.z + r.vz * 0.15;
+          const lag = p.team === 1 ? DIFF[diffName].read : 1;
+          p.cx = p.cx === undefined ? tx : lerp(p.cx, tx, 0.12 / lag);
+          p.cz = p.cz === undefined ? tz : lerp(p.cz, tz, 0.12 / lag);
+          return goTo(p, p.cx, p.cz, sp * 0.98);
+        }
+        // zone: drift deep toward the ball
+        const zx = los + d * (p.role === "S" ? 16 : 7), zz = clamp(ball.pos.z * 0.5 + (p.i === 9 ? -8 : p.i === 10 ? 8 : 0), -SIDE + 3, SIDE - 3);
+        return goTo(p, zx, zz, sp * 0.6);
+      }
+
+      // run at a target, but blockers slow you down
+      function rush(p, t, sp, dt) {
+        let slow = 1;
+        if (p.free > 0) p.free -= dt;
+        else for (const b of teams[1 - p.team].players) {
+          if (b === ball.carrier || b.fall > 0 || !(b.role === "OL" || b.block > 0)) continue;
+          if (Math.hypot(b.x - p.x, b.z - p.z) < 1.3) {
+            const runBlock = play && play.kind === "run" && ball.carrier && ball.carrier.team === b.team;
+            slow = runBlock ? 0.07 : 0.15; p.shed -= dt * (runBlock ? 0.8 : 1);
+            if (p.shed <= 0) { p.free = 1.4; p.shed = rand(1.5, 3) / sk(p).shed; }
+            break;
+          }
+        }
+        const m = goTo(p, t.x, t.z, sp * slow, 18);
+        return m;
+      }
+
+      // stand between the defender and the ball
+      function blockMove(p, sp, dt, carrier) {
+        const d = teams[off].dir, opp = teams[1 - p.team].players, c = carrier || ball.carrier;
+        let best = null, bd = 1e9;
+        for (const q of opp) {
+          if (q.fall > 0) continue;
+          let dd = Math.hypot(q.x - p.x, q.z - p.z);
+          if (p.role === "OL") dd += Math.abs(q.z - p.z) * 0.5;
+          if (carrier) dd += Math.hypot(q.x - c.x, q.z - c.z) * 0.6;
+          if (dd < bd) { bd = dd; best = q; }
+        }
+        if (!best) return { vx: 0, vz: 0, acc: 10 };
+        p.block = 0.2;
+        // aim for the spot between the defender and the ball
+        const tx = best.x - (best.x - c.x) * 0.15 - d * 0.6, tz = best.z - (best.z - c.z) * 0.15;
+        const s = p.role === "OL" && ball.state === "held" && play.kind === "pass" ? sp * 0.8 : sp;
+        return goTo(p, tx, tz, s, 14);
+      }
+
+      // the user's player
+      function userMove(p, I, dt) {
+        const has = ball.carrier === p;
+        const sp = SPEED[p.role] * (I.sprint ? 1.08 : 0.9);
+        p.sprintOn = I.sprint;
+        if (I.act) {
+          if (has && p.jukeCool <= 0) { p.juke = 0.6; p.jukeCool = 1.2; const side = Math.abs(I.z) > 0.2 ? sign(I.z) : (Math.random() < 0.5 ? -1 : 1); p.vz += side * 6; banner("JUKE!", 0.5); }
+          else if (!has && p.dive <= 0 && p.stun <= 0) { p.dive = 0.6; p.stun = 0; const c = ball.carrier || ball; const cx = c.x !== undefined ? c.x : c.pos.x, cz = c.z !== undefined ? c.z : c.pos.z; p.h = Math.atan2(cx - p.x, cz - p.z); }
+        }
+        if (p.dive > 0) return { vx: Math.sin(p.h) * 8.5, vz: Math.cos(p.h) * 8.5, acc: 60 };
+        return { vx: I.x * sp, vz: I.z * sp, acc: 24 };
+      }
+
+      function step(dt, I) {
+        const O = teams[off], d = O.dir;
+        if (phase === "live") playT += dt;
+        // QB drops back at the snap
+        const qb = O.players[0];
+        for (const p of players) {
+          p.stun -= dt; p.tackleCool -= dt; p.juke -= dt; p.jukeCool -= dt; p.block -= dt; p.reach -= dt; p.throwT -= dt; p.kickT -= dt;
+          if (p.breakT !== undefined) p.breakT -= dt;
+          if (p.dive > 0) { p.dive -= dt; if (p.dive <= 0) { p.stun = 0.6; p.fall = 0.8; p.fallDir = -1; } }
+          if (p.fall > 0) p.fall -= dt;
+          let want;
+          if (phase !== "live" || p.fall > 0 || (p.stun > 0 && p.dive <= 0)) want = { vx: 0, vz: 0, acc: 14 };
+          else if (p === qb && ball.carrier === qb && ball.state === "held" && playT < 0.75 && play.kind !== "fg" && play.kind !== "punt") want = goTo(p, los - d * (play.kind === "run" ? 5.4 : 7), p.z, 5);
+          else if (p === user) want = userMove(p, I, dt);
+          else if (p === qb && ball.carrier === qb && ball.state === "held") want = qbAI(p, dt);
+          else want = aiMove(p, dt);
+          const ax = want.vx - p.vx, az = want.vz - p.vz, al = Math.hypot(ax, az), mx = want.acc * dt;
+          if (al > mx) { p.vx += (ax / al) * mx; p.vz += (az / al) * mx; } else { p.vx = want.vx; p.vz = want.vz; }
+          p.x += p.vx * dt; p.z += p.vz * dt;
+          p.x = clamp(p.x, -ENDL - 4, ENDL + 4); p.z = clamp(p.z, -SIDE - 4, SIDE + 4);
+          const spd = Math.hypot(p.vx, p.vz);
+          let th = p.h;
+          if (p.dive > 0 || p.fall > 0) th = p.h;
+          else if (spd > 0.7) th = Math.atan2(p.vx, p.vz);
+          else if (phase === "live") th = Math.atan2(ball.pos.x - p.x, ball.pos.z - p.z);
+          // backpedal: defenders in coverage keep looking at the play
+          if (spd > 0.7 && p.team !== off && ball.state === "held" && p.target && (p.vx * d) > 0) th = Math.atan2(ball.pos.x - p.x, ball.pos.z - p.z);
+          p.h += wrapA(th - p.h) * (1 - Math.exp(-10 * dt));
+        }
+        // don't run through each other
+        for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
+          const a = players[i], b = players[j];
+          if (a.fall > 0 || b.fall > 0) continue;
+          const dx = b.x - a.x, dz = b.z - a.z, dd = Math.hypot(dx, dz);
+          if (dd < 0.8 && dd > 0.001) { const push = (0.8 - dd) / 2; a.x -= (dx / dd) * push; a.z -= (dz / dd) * push; b.x += (dx / dd) * push; b.z += (dz / dd) * push; }
+        }
+        if (phase === "live") {
+          // run plays: hand off to the running back
+          if (play.kind === "run" && ball.state === "held" && ball.carrier === qb && playT > 0.7) { giveBall(O.players[1]); }
+          stepBall(dt);
+          const c = ball.carrier;
+          if (c && phase === "live") {
+            if (Math.abs(c.z) > SIDE) endPlay(c.team !== off ? "int" : "oob", c.x, { team: c.team });
+            else if (c.x * teams[c.team].dir > GOAL) { endPlay("td", c.x, { team: c.team }); }
+            else for (const q of teams[1 - c.team].players) { tryTackle(q, c, dt); if (phase !== "live") break; }
+          }
+        }
+      }
+
+      function qbAI(p, dt) {
+        // computer quarterback: look for an open receiver
+        const s = sk(p), d = teams[p.team].dir;
+        const opp = teams[1 - p.team].players;
+        const press = opp.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 2.6);
+        const read = (p.team === 1 ? s.read : 1) * 1.9;
+        if (playT > read || (press && playT > 1.1)) {
+          let best = null, bs = -1e9;
+          for (const r of teams[p.team].players) {
+            if (!r.num) continue;
+            let sep = 99;
+            for (const q of opp) sep = Math.min(sep, Math.hypot(q.x - r.x, q.z - r.z));
+            const sc = sep * 2 + (r.x - los) * d * 0.25 - Math.hypot(r.x - p.x, r.z - p.z) * 0.05;
+            if (sc > bs) { bs = sc; best = r; }
+          }
+          if (best && (bs > 4 || press || playT > read + 1.2)) { throwTo(p, best); return { vx: 0, vz: 0, acc: 10 }; }
+        }
+        // step up in the pocket / move away from rushers
+        let dz = 0;
+        for (const q of opp) { const od = Math.hypot(q.x - p.x, q.z - p.z); if (od < 4) dz += sign(p.z - q.z) * (1 - od / 4); }
+        return { vx: 0, vz: clamp(dz * 4, -4, 4), acc: 10 };
+      }
+
+      // =====================================================================
+      //  THE BALL
+      // =====================================================================
+      function stepBall(dt) {
+        const b = ball.pos, v = ball.vel;
+        if (ball.state === "held" || ball.state === "carried") {
+          const c = ball.carrier;
+          b.set(c.x + Math.sin(c.h) * 0.28 + Math.cos(c.h) * 0.18, c.fall > 0 ? 0.3 : 1.15, c.z + Math.cos(c.h) * 0.28 - Math.sin(c.h) * 0.18);
+          return;
+        }
+        if (ball.state === "air") {
+          ball.fT += dt;
+          v.y -= 9.81 * dt;
+          b.addScaledVector(v, dt);
+          // catch? (anyone close enough when the ball comes down)
+          if (b.y < 2.7 && v.y < 0) {
+            let rec = null, rd = 9, df = null, dd = 9;
+            for (const p of players) {
+              if (p.fall > 0 || p.stun > 0) continue;
+              const dist = Math.hypot(p.x - b.x, p.z - b.z);
+              if (p.team === off && dist < rd) { rd = dist; rec = p; }
+              if (p.team !== off && dist < dd) { dd = dist; df = p; }
+            }
+            if (rec && rd < 1.4) rec.reach = 0.3;
+            if (df && dd < 1.4) df.reach = 0.3;
+            if (b.y < 2.1) {
+              if (df && dd < 1.0 && dd < rd) {
+                const r = Math.random();
+                if (r < (df.team === 0 ? 0.35 : 0.22)) { giveBall(df); banner("INTERCEPTION!", 1); crowd(0.5, 2); return; }
+                if (r < 0.7) { ball.state = "loose"; v.set(rand(-3, 3), 3, rand(-3, 3)); banner("KNOCKED AWAY!", 0.8); sfxKick(0.3); return; }
+              }
+              if (rec && rd < 1.25) {
+                const pc = 0.94 - (df && dd < 1.5 ? 0.3 : 0) - rd * 0.08;
+                if (Math.random() < pc) { giveBall(rec); banner("CAUGHT IT!", 0.7); crowd(rec.team === 0 ? 0.35 : 0.15, 1.5); sfxKick(0.2); return; }
+                ball.state = "loose"; v.multiplyScalar(0.3); v.y = 2; return;
+              }
+            }
+          }
+          if (b.y < 0.15) { ball.state = "loose"; v.set(v.x * 0.3, 2, v.z * 0.3); }
+          return;
+        }
+        if (ball.state === "loose") {
+          v.y -= 9.81 * dt; b.addScaledVector(v, dt);
+          if (b.y < 0.12) { b.y = 0.12; if (phase === "live") endPlay("inc", los); v.set(0, 0, 0); }
+          return;
+        }
+        if (ball.state === "kick") {
+          v.y -= 9.81 * dt;
+          b.addScaledVector(v, dt);
+          const d = teams[off].dir;
+          if (play.kind === "fg") {
+            if (b.x * d > ENDL && !ball.judged) {
+              ball.judged = true;
+              const good = Math.abs(b.z) < 2.82 && b.y > 3.05;
+              ball.fgGood = good;
+              banner(good ? "IT'S GOOD!" : "NO GOOD!", 1.2);
+            }
+            if (b.y < 0.12 || b.x * d > ENDL + 12) { b.y = Math.max(b.y, 0.12); endPlay(ball.fgGood ? "fgGood" : "fgMiss", los); }
+          } else if (b.y < 0.12) { b.y = 0.12; endPlay("punt", b.x); }
+        }
+      }
+
+      // =====================================================================
+      //  MAIN UPDATE
+      // =====================================================================
+      function update(dt) {
+        const I = readInput();
+        if (I.cam) camMode = (camMode + 1) % 2;
+        if (I.pause && state === "play") { state = "paused"; $("pause").classList.remove("hidden"); return; }
+        if (I.pause && state === "paused") { state = "play"; $("pause").classList.add("hidden"); return; }
+        if (state !== "play") return;
+        if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $("banner").classList.remove("show"); }
+        crowdU.uCheer.value = Math.max(0, crowdU.uCheer.value - dt * 0.18);
+
+        if (phase === "call") {
+          if (I.num) { const o = $("calls").dataset.opts.split(","); if (o[I.num - 1]) pickPlay(o[I.num - 1]); }
+        } else if (phase === "set") {
+          phaseT -= dt;
+          if (phaseT <= 0) snap();
+        } else if (phase === "live") {
+          clockT += dt;
+          // throwing
+          const qb = teams[off].players[0];
+          if (off === 0 && I.num && ball.state === "held" && ball.carrier === qb && play.kind === "pass") {
+            const r = teams[0].players.find((p) => p.num === I.num);
+            if (r && r.fall <= 0) throwTo(qb, r);
+          }
+          // QB runs past the line: no more throwing
+          if (ball.state === "held" && ball.carrier === qb && (qb.x - los) * teams[off].dir > 0.5) { ball.state = "carried"; showRecvButtons(false); tip(""); }
+          // switch defenders
+          if (off === 1 && I.sw) {
+            const t = ball.carrier || { x: ball.pos.x, z: ball.pos.z };
+            let best = null, bd = 1e9;
+            for (const p of teams[0].players) { if (p === user || p.fall > 0) continue; const dd = Math.hypot(p.x - t.x, p.z - t.z); if (dd < bd) { bd = dd; best = p; } }
+            if (best) user = best;
+          }
+          if (playT > 14) { const c = ball.carrier; endPlay(c && c.team !== off ? "int" : c ? "tackle" : "inc", c ? c.x : los, { team: c ? c.team : off }); }
+        } else if (phase === "dead") {
+          phaseT -= dt;
+          if (phaseT <= 0) {
+            resolvePlay();
+            // end of a quarter?
+            if (clockT >= qLen) {
+              clockT = 0; quarter++;
+              if (quarter > 4) { endGame(); return; }
+              if (quarter === 3) {
+                banner("HALFTIME", 2.5, teams[0].short + " " + teams[0].score + " - " + teams[1].score + " " + teams[1].short);
+                off = 1 - firstHalfStarter; los = teams[off].dir * -25 * YD; down = 1; fdX = los + teams[off].dir * 10 * YD;
+              } else banner("END OF Q" + (quarter - 1), 2);
+            }
+            phase = "call"; updateBoard(); lineUp(); showCalls();
+          }
+        }
+
+        const n = Math.max(1, Math.ceil(dt / (1 / 60))), h = dt / n;
+        for (let i = 0; i < n; i++) { step(h, I); I.act = false; I.num = 0; }
+        updateBoard();
+
+        // receiver numbers
+        const show = phase !== "dead" && off === 0 && play && play.kind === "pass" && (phase === "set" || (ball.state === "held" && ball.carrier === teams[0].players[0]));
+        for (let n = 1; n <= 5; n++) {
+          const r = teams[0].players.find((p) => p.num === n), s = numSprites[n - 1];
+          s.visible = !!(show && r);
+          if (s.visible) s.position.set(r.x, 2.55, r.z);
+        }
+      }
+
+      function endGame() {
+        state = "end";
+        sfxWhistle(3, 0.5);
+        const a = teams[0].score, b = teams[1].score;
+        $("endScore").textContent = teams[0].short + "  " + a + " - " + b + "  " + teams[1].short;
+        $("endTitle").textContent = a > b ? "YOU WIN! 🏆" : a === b ? "IT'S A TIE" : "FINAL";
+        $("endMsg").textContent = a > b ? "Newtown Bowl champions!" : a === b ? "So close! Play again to win it." : "The Sharks got you this time. Try again!";
+        if (a > b) crowd(0.6, 5);
+        const st = JSON.parse(localStorage.getItem("newtownBowl") || "{}");
+        st.played = (st.played || 0) + 1; st.points = (st.points || 0) + a; st.tds = (st.tds || 0) + userTDs; st.best = Math.max(st.best || 0, a);
+        if (a > b) { st.wins = (st.wins || 0) + 1; if (diffName === "hard") st.hardWin = true; }
+        localStorage.setItem("newtownBowl", JSON.stringify(st));
+        $("end").classList.remove("hidden"); $("hud").classList.add("hidden"); $("touch").classList.add("hidden");
+      }
+
+      function startGame() {
+        initAudio();
+        buildTeams();
+        quarter = 1; clockT = 0; userTDs = 0;
+        firstHalfStarter = 0; off = 0; los = -25 * YD; down = 1; fdX = los + 10 * YD;
+        phase = "call"; state = "play";
+        lineUp(); showCalls(); updateBoard();
+        $("menu").classList.add("hidden"); $("end").classList.add("hidden"); $("hud").classList.remove("hidden");
+        if (IS_TOUCH) $("touch").classList.remove("hidden");
+        banner("KICKOFF!", 1.4, "You start with the ball");
+      }
+      $("resume").onclick = () => { state = "play"; $("pause").classList.add("hidden"); };
+      $("quit").onclick = () => { $("pause").classList.add("hidden"); toMenu(); };
+      $("again").onclick = () => startGame();
+      $("toMenu").onclick = () => toMenu();
+      function toMenu() { state = "menu"; $("end").classList.add("hidden"); $("hud").classList.add("hidden"); $("touch").classList.add("hidden"); $("menu").classList.remove("hidden"); }
+
+      // ---------- menu ----------
+      KITS.forEach((k, i) => {
+        const b = document.createElement("button");
+        b.className = "sw" + (i === 0 ? " on" : "");
+        b.title = k.name;
+        b.style.background = `linear-gradient(135deg, ${hex(k.a)} 60%, ${hex(k.b)} 60%)`;
+        b.onclick = () => { kitPick = i; document.querySelectorAll(".sw").forEach((x) => x.classList.remove("on")); b.classList.add("on"); };
+        $("swatches").appendChild(b);
+      });
+      document.querySelectorAll("[data-diff]").forEach((b) => b.onclick = () => { diffName = b.dataset.diff; document.querySelectorAll("[data-diff]").forEach((x) => x.classList.toggle("on", x === b)); });
+      document.querySelectorAll("[data-len]").forEach((b) => b.onclick = () => { qLen = +b.dataset.len; document.querySelectorAll("[data-len]").forEach((x) => x.classList.toggle("on", x === b)); });
+      $("play").disabled = false;
+      $("play").onclick = () => startGame();
+      // players line up behind the menu
+      buildTeams(); off = 0; los = -25 * YD; fdX = los + 10 * YD; play = PLAYS.short; lineUp();
+
+      // =====================================================================
+      //  CAMERA and DRAWING
+      // =====================================================================
+      const look = new THREE.Vector3(), camPos = new THREE.Vector3(0, 10, 0);
+      function updateCamera(dt, t) {
+        if (state === "menu") {
+          const a = t * 0.05;
+          camera.position.set(Math.cos(a) * 70, 30, Math.sin(a) * 45);
+          camera.lookAt(0, 0, 0);
+          return;
+        }
+        const cd = camDir();
+        let fx = ball.pos.x, fz = ball.pos.z;
+        if (phase === "call" || phase === "set") { fx = los; fz = 0; }
+        if (ball.state === "air" && ball.land) { fx = lerp(ball.pos.x, ball.land[0], 0.4); fz = lerp(ball.pos.z, ball.land[1], 0.4); }
+        let want;
+        if (camMode === 0) want = _b.set(fx - cd * 13, 8.5, fz * 0.55);
+        else want = _b.set(fx, 26, fz + 30);
+        camPos.lerp(want, 1 - Math.exp(-4 * dt));
+        camera.position.copy(camPos);
+        look.lerp(_a.set(fx + (camMode === 0 ? cd * 9 : 0), 0, fz * (camMode === 0 ? 0.8 : 1)), 1 - Math.exp(-5 * dt));
+        camera.lookAt(look);
+      }
+
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const t = now / 1000;
+        update(dt);
+        for (const p of players) animPlayer(p, state === "paused" || state === "end" ? 0 : dt);
+        // the football: spins in the air
+        ballMesh.position.copy(ball.pos);
+        if (ball.state === "air" || ball.state === "kick") {
+          _a.copy(ball.vel).normalize();
+          ballMesh.quaternion.setFromUnitVectors(_b.set(1, 0, 0), _a);
+          ball.spin += dt * (ball.state === "air" ? 25 : 10);
+          ballMesh.rotateX(ball.spin);
+        } else if (ball.carrier) {
+          ballMesh.rotation.set(0, ball.carrier.h - Math.PI / 2, 0.5);
+        } else ballMesh.rotation.set(0, 0, 0);
+        if (user && state === "play") { markRing.visible = true; markRing.position.set(user.x, 0.04, user.z); } else markRing.visible = false;
+        for (const b of boards) b.material.map.offset.x = (t * 0.02) % 1;
+        crowdU.uTime.value = t;
+        updateCamera(dt, t);
+        sky.position.copy(camera.position);
+        composer.render();
+      }
+      function loop(now) { requestAnimationFrame(loop); frame(now); }
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>

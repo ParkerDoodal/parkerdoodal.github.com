@@ -180,6 +180,10 @@
       // Coral City saves everything in one box called "coralCity"
       const coral = JSON.parse(localStorage.getItem("coralCity") || "{}");
 
+      // The sports games save in one box each
+      const soccer = JSON.parse(localStorage.getItem("coralCupSoccer") || "{}");
+      const bowl = JSON.parse(localStorage.getItem("newtownBowl") || "{}");
+
       const GAMES = [
         {
           name: "Guess My Number", link: "index.html",
@@ -257,6 +261,35 @@
             ["🛹", "Stunt Master", "Do 15 stunt jumps", (coral.stunts || 0) >= 15],
             ["⭐", "Star Hunter", "Find all 25 stars", (coral.stars || []).length >= 25],
             ["🏎️", "Car Collector", "Buy every car in the garage", (coral.cars || []).length >= 5],
+          ],
+        },
+        {
+          name: "Coral Cup Soccer", link: "soccer.html",
+          records: [
+            ["Matches won", soccer.wins || 0],
+            ["Goals scored", soccer.goals || 0],
+            ["Most goals in a match", soccer.best || 0],
+          ],
+          trophies: [
+            ["⚽", "First Goal", "Score a goal", (soccer.goals || 0) >= 1],
+            ["🏆", "Cup Champion", "Win a match", (soccer.wins || 0) >= 1],
+            ["🎩", "Hat Trick", "Score 3 goals in one match", soccer.hatTrick === true],
+            ["🎉", "Blowout", "Win by 3 goals or more", soccer.bigWin === true],
+            ["💪", "Giant Slayer", "Win on Hard", soccer.hardWin === true],
+          ],
+        },
+        {
+          name: "Newtown Bowl", link: "football.html",
+          records: [
+            ["Games won", bowl.wins || 0],
+            ["Touchdowns", bowl.tds || 0],
+            ["Most points in a game", bowl.best || 0],
+          ],
+          trophies: [
+            ["🏈", "Touchdown!", "Score a touchdown", (bowl.tds || 0) >= 1],
+            ["🏆", "Bowl Champion", "Win a game", (bowl.wins || 0) >= 1],
+            ["💯", "Scoreboard Buster", "Score 28 points in one game", (bowl.best || 0) >= 28],
+            ["💪", "Hard Mode Hero", "Win on Hard", bowl.hardWin === true],
           ],
         },
       ];
