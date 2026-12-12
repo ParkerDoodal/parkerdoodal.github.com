@@ -50,6 +50,17 @@
       #menu button { font-size: 22px; font-weight: bold; padding: 13px 34px; border: none; border-radius: 30px; color: #fff; cursor: pointer; background: linear-gradient(#3aa0ff, #5b4cff); box-shadow: 0 0 22px rgba(80, 150, 255, 0.7); margin-top: 8px; }
       #menu button:disabled { opacity: 0.45; cursor: wait; }
       #menu a { color: #8fd8ff; margin-top: 18px; display: inline-block; }
+      #mainBtns { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+      #menu button.alt { background: linear-gradient(#ff8a3d, #e0306a); box-shadow: 0 0 22px rgba(255, 110, 80, 0.6); }
+      #menu button.small { font-size: 16px; padding: 9px 24px; background: rgba(255, 255, 255, 0.14); box-shadow: none; }
+      #menu.scn p, #menu.scn #keys, #menu.scn #mainBtns, #menu.scn #load, #menu.scn > a { display: none; }
+      #scnPanel h2 { margin: 18px 0 14px; color: #fff; letter-spacing: 3px; font-family: Impact, "Arial Black", sans-serif; font-weight: normal; font-size: 30px; }
+      #scnGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; max-width: 960px; width: 90vw; max-height: 58vh; overflow-y: auto; padding: 4px; }
+      #scnGrid .card { text-align: left; background: linear-gradient(160deg, rgba(40, 70, 140, 0.55), rgba(10, 15, 40, 0.75)); border: 1px solid rgba(130, 180, 255, 0.35); border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s; }
+      #scnGrid .card:hover { transform: translateY(-3px) scale(1.02); border-color: #ffd36b; box-shadow: 0 0 22px rgba(255, 200, 90, 0.45); }
+      #scnGrid .card .em { font-size: 36px; }
+      #scnGrid .card b { display: block; color: #fff; font-size: 18px; margin: 4px 0; }
+      #scnGrid .card span { color: #b8c8ee; font-size: 13.5px; line-height: 1.4; }
       #load { color: #9fb8e8; font-size: 14px; margin-top: 10px; min-height: 18px; }
       #keys { font-size: 13.5px; color: #b8c8ee; line-height: 1.7; margin-top: 14px; }
       #keys b { color: #fff; background: rgba(255, 255, 255, 0.12); padding: 0 6px; border-radius: 4px; }
@@ -60,6 +71,8 @@
       #tbtns { position: absolute; right: 16px; bottom: 26px; display: grid; grid-template-columns: repeat(3, 58px); gap: 9px; pointer-events: auto; }
       #tbtns button { width: 58px; height: 46px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.3); background: rgba(20, 40, 90, 0.55); color: #fff; font-size: 19px; font-weight: bold; }
       #tbtns button:active, #tbtns button.on { background: rgba(80, 140, 255, 0.7); }
+      #flares { position: absolute; inset: 0; pointer-events: none; overflow: hidden; mix-blend-mode: screen; }
+      #flares div { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
       #xhair { display: none; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(160, 220, 255, 0.7); border-radius: 50%; pointer-events: none; }
       #xhair::after { content: ""; position: absolute; left: 10px; top: 10px; width: 2px; height: 2px; background: #bfe8ff; }
     </style>
@@ -82,6 +95,7 @@
       <div id="helmet"><div id="suit"></div></div>
       <div id="prompt"></div>
       <div id="xhair"></div>
+      <div id="flares"></div>
       <div id="beta">BETA</div>
       <div id="search"><input id="q" type="text" placeholder="🔎 Search planets, stars and cities  ( / )" autocomplete="off" spellcheck="false"><div id="results" class="hidden"></div></div>
       <div id="sel" class="hidden"></div>
@@ -106,7 +120,8 @@
       <h1>STAR EXPLORER</h1>
       <div class="tag">BETA</div>
       <p>A whole galaxy with billions of stars! Fly anywhere, find new solar systems, and land on planets. Start at Earth, then go explore!</p>
-      <button id="startBtn" disabled>Loading...</button>
+      <div id="mainBtns"><button id="startBtn" disabled>Loading...</button><button id="scnBtn" class="alt" disabled>🎬 Scenarios</button></div>
+      <div id="scnPanel" class="hidden"><h2>CHOOSE A SCENARIO</h2><div id="scnGrid"></div><button id="scnBack" class="small">← Back</button></div>
       <div id="load">Building the galaxy...</div>
       <div id="keys">
         <b>Drag</b> look around &nbsp; <b>W A S D</b> fly &nbsp; <b>R F</b> up/down &nbsp; <b>Shift</b> boost &nbsp; <b>Scroll</b> speed &nbsp; <b>Right-drag</b> look around ship &nbsp; <b>Middle-drag</b> orbit around the selected object<br>
@@ -267,12 +282,31 @@
       // how cloudy it is above a spot (used by the clouds AND for their shadows on the ground)
       const CLOUDCOV_GLSL = `
         uniform float uTime; uniform float uSeed; uniform float uThick;
+        // cloud noise: each layer is turned a different way, so the noise's hidden triangle grid never lines up
+        const mat3 CROT = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+        float cloudFbm(vec3 p, int oct){
+          float s = 0.0, a = 0.5;
+          for (int i = 0; i < 8; i++) { if (i >= oct) break; s += a * 0.5 * (snoise(p) + snoise(p * 1.13 + 17.1)); p = CROT * p * 2.02; a *= 0.5; }
+          return s * 1.4;
+        }
         float cloudCov(vec3 d, int oct){
-          vec3 q = d * 3.0 + uSeed;
-          vec3 warp = vec3(snoise(q + uTime * 0.001), snoise(q + 7.3), snoise(q - 3.1)) * 0.35;
-          float n = fbm3(d * 4.0 + warp + uSeed, oct);
-          float band = 0.12 * cos(asin(clamp(d.y, -1.0, 1.0)) * 6.0);
-          return smoothstep(0.02 - uThick, 0.42 - uThick, n + band);
+          float lat = asin(clamp(d.y, -1.0, 1.0)), al = abs(lat);
+          // big weather swirls: bend the noise twice so clouds curl into storms
+          vec3 q = d * 2.2 + uSeed;
+          vec3 w1 = vec3(snoise(q + vec3(uTime * 0.0008, 0.0, 0.0)), snoise(q + 7.3), snoise(q - 3.1));
+          vec3 q2 = d * 5.0 + w1 * 0.8;
+          vec3 w2 = vec3(snoise(q2 + 11.7), snoise(q2 - 5.2), snoise(q2 + 2.9));
+          // winds blow east-west, so clouds get stretched that way
+          vec3 p = vec3(d.x, d.y * 1.3, d.z) * 3.5 + w1 * 0.45 + w2 * 0.18 + uSeed;
+          float n = cloudFbm(p, oct);
+          // where Earth's weather lives: a rainy belt at the equator, clear deserts near 25 degrees,
+          // stormy bands around 55 degrees
+          // the bands wiggle north and south, so clouds never stop along a straight line
+          float wl = lat + 0.16 * w1.x + 0.08 * w2.y; float wa = abs(wl);
+          float e1 = wl / 0.2, e2 = (wa - 0.45) / 0.25, e3 = (wa - 0.95) / 0.35;
+          n += 0.12 * exp(-e1 * e1) - 0.1 * exp(-e2 * e2) + 0.08 * exp(-e3 * e3);
+          float c = smoothstep(0.0 - uThick, 0.4 - uThick, n);
+          return c;
         }`;
 
       // =====================================================================
@@ -303,7 +337,12 @@
             float d = length(mv.xyz);
             float s = sz / d * uH;
             float a = min(1.0, s * s / 4.0);
-            s = clamp(s, 2.0, 160.0);
+            a *= smoothstep(2500.0, 8000.0, d); // puffs close to you fade away: no big blurry bubbles (Parker's "bloops")
+            // every puff stays tiny (like real faraway stars), so there are never fuzzy spots;
+            // the ones that would be bigger shine a bit brighter instead, so the galaxy still glows
+            float big = s / 6.0;
+            s = clamp(s, 2.0, 6.0);
+            a *= clamp(big, 1.0, 2.5);
             a *= smoothstep(300.0, 1600.0, d) * (1.0 - uDay);
             a *= mix(uCore, 1.0, smoothstep(2500.0, 9000.0, length(position)));
             vC = col; vA = a;
@@ -313,11 +352,11 @@
         fragmentShader: `
           varying vec3 vC; varying float vA;
           void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
-            gl_FragColor = vec4(vC * vA * exp(-r * 3.5) * 0.16, 1.0); }`,
+            gl_FragColor = vec4(vC * vA * (1.0 - r) * (1.0 - r) * exp(-r * 2.0) * 0.2, 1.0); }`, // fades all the way to zero at the edge: no circle outline
         blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
       });
-      function buildGalaxyCloud() {
-        const N = 240000, rng = mulberry(777);
+      function buildGalaxyCloud(N = 240000, seed = 777, k = 1) {
+        const rng = mulberry(seed);
         const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), sz = new Float32Array(N);
         const gauss = () => { let u = 0; for (let k = 0; k < 6; k++) u += rng(); return (u - 3) / Math.sqrt(0.5); };
         let n = 0;
@@ -338,7 +377,7 @@
             else { c = [1.0, 0.86, 0.7]; s = 230; }                                      // older yellow stars
           }
           pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z;
-          col[n * 3] = c[0]; col[n * 3 + 1] = c[1]; col[n * 3 + 2] = c[2]; sz[n] = s * (0.6 + rng() * 0.8);
+          col[n * 3] = c[0]; col[n * 3 + 1] = c[1]; col[n * 3 + 2] = c[2]; sz[n] = s * k * (0.6 + rng() * 0.8);
           n++;
         }
         const g = new THREE.BufferGeometry();
@@ -402,7 +441,7 @@
         uniforms: { uOff: { value: new THREE.Vector3() }, uPx: { value: 1 }, uDay: { value: 0 }, uCore: { value: 1 }, uAnchor: { value: new THREE.Vector3() } },
         vertexShader: `
           attribute float lum; attribute vec3 col; uniform vec3 uOff; uniform float uPx; uniform float uDay; uniform float uCore; uniform vec3 uAnchor;
-          varying vec3 vC; varying float vA;
+          varying vec3 vC; varying float vA; varying float vSp; varying float vK;
           void main(){
             vec3 p = position + uOff; float d = length(p);
             gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -412,14 +451,28 @@
             a *= smoothstep(0.0025, 0.007, d) * (1.0 - uDay * 0.97);
             a *= mix(min(uCore, 1.0), 1.0, smoothstep(2500.0, 9000.0, length(position + uAnchor)));
             float s = clamp(1.7 + (v + 3.0) * 1.15, 1.7, 10.0);
-            gl_PointSize = s * uPx; vC = col; vA = a;
+            // bright stars get a bigger picture so their sparkle spikes fit
+            vSp = smoothstep(-2.6, 0.6, v);
+            vK = 1.0 + 2.2 * vSp;
+            gl_PointSize = s * vK * uPx; vC = col; vA = a;
             if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           }`,
         fragmentShader: `
-          varying vec3 vC; varying float vA;
-          void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
-            float f = exp(-r * 5.0) + 0.7 * exp(-r * 22.0);
-            gl_FragColor = vec4((vC * 0.75 + 0.25) * f * vA * 1.5, 1.0); }`,
+          varying vec3 vC; varying float vA; varying float vSp; varying float vK;
+          void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float rq = dot(q, q); if (rq > 1.0) discard;
+            vec2 c = q * vK; float r = dot(c, c);
+            float hot = exp(-r * 22.0);                 // tiny white-hot middle
+            float glow = exp(-r * 5.0);                 // soft colored glow
+            float halo = 0.12 * vSp * exp(-rq * 5.0);   // faint wide halo on bright stars
+            // thin sparkle spikes, like in telescope photos
+            float sx = exp(-abs(q.y) * 70.0) * pow(1.0 - abs(q.x), 3.0);
+            float sy = exp(-abs(q.x) * 70.0) * pow(1.0 - abs(q.y), 3.0);
+            float spike = (sx + sy) * 0.55 * vSp;
+            // stronger colors: blue stars bluer, red stars redder
+            float g = dot(vC, vec3(0.3, 0.55, 0.15));
+            vec3 colr = clamp(mix(vec3(g), vC, 1.35), 0.0, 1.0);
+            vec3 col = colr * (glow + halo + spike * 0.8) + mix(colr, vec3(1.0), 0.7) * hot * 0.9;
+            gl_FragColor = vec4(col * vA * 1.5, 1.0); }`,
         blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
       });
       const starPts = new THREE.Points(starGeo, starMat); starPts.frustumCulled = false; skyScene.add(starPts);
@@ -529,6 +582,7 @@
 
       const LETTERS = "bcdefghij";
       function genPlanets(star) {
+        if (star.void) return []; // deep-space marker: no planets
         if (star.id === "sun") return solarPlanets();
         const r = mulberry(star.seed ^ 0x51ed27);
         let n = star.type === 7 ? (r() < 0.3 ? 1 : 0) : star.type === 6 ? Math.floor(r() * 3) : star.type === 5 ? Math.floor(r() * 4) : 1 + Math.floor(r() * 7);
@@ -1026,7 +1080,7 @@
         ${NOISE_GLSL}
         ${ATM_GLSL}
         ${CLOUDCOV_GLSL}
-        uniform vec3 uCloudC;
+        uniform vec3 uCloudC; uniform float uR;
         varying vec3 vPC; varying vec3 vO;
         void main(){
           #include <logdepthbuf_fragment>
@@ -1039,9 +1093,15 @@
           vec3 sunT = exp(-uBeta * uHs / max(sunUp + 0.16, 0.025));
           // puffy look: the side away from the Sun is a bit darker (the cloud shades itself)
           float self = cloudCov(normalize(d + uSun * 0.006), 5);
+          float dens = smoothstep(0.3, 1.0, cov);
           float shade = 1.0 - 0.38 * smoothstep(0.2, 1.0, self) * smoothstep(0.0, 0.6, cov);
-          vec3 lit = uCloudC * (smoothstep(-0.12, 0.25, sunUp) * uSunC * sunT * 1.2 * shade + 0.015 + 0.06 * smoothstep(-0.1, 0.3, sunUp) * vec3(0.6, 0.75, 1.0));
-          gl_FragColor = vec4(lit, pow(cov, 0.85) * 0.94);
+          vec3 rd = normalize(d - uCamP);
+          // seen from underneath, thick clouds have gray bellies
+          if (length(uCamP) < 1.0 + 11.0 / uR) shade *= mix(1.0, 0.4, dens);
+          // looking toward the Sun, thin cloud edges glow (a "silver lining")
+          float silver = pow(max(dot(rd, uSun), 0.0), 6.0) * (1.0 - dens) * 0.9;
+          vec3 lit = uCloudC * (smoothstep(-0.12, 0.25, sunUp) * uSunC * sunT * 1.2 * (shade + silver) + 0.015 + 0.06 * smoothstep(-0.1, 0.3, sunUp) * vec3(0.6, 0.75, 1.0));
+          gl_FragColor = vec4(lit, pow(cov, 0.85) * 0.95);
         }`;
       const RING_FS = `
         #include <logdepthbuf_pars_fragment>
@@ -1625,6 +1685,10 @@
           camOff: new THREE.Vector3(0, 0.032, 0.165), minAlt: 0.02, airlock: new THREE.Vector3(0, 0.0045, -0.0635), trussLights };
         return g;
       }
+      // the Sun's bright core and wide glow (drawn over the sky)
+      const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      sysScene.add(sunCore); sysScene.add(sunHalo);
       const ships = [buildShip(), buildLongShip()]; let shipIdx = 0, ship = ships[0];
       for (const sh of ships) { sysScene.add(sh); sh.visible = false; }
       let shipHeat = 0, heatToastT = -99; const _heatFwd = new THREE.Vector3(0, 0, -1);
@@ -2201,11 +2265,26 @@
             if (d < bd) { bd = d; best = { kind: "star", star: starFrom(s, i) }; }
           }
         }
+        if (!best && project(_v.copy(ANDROMEDA.gal).sub(camGal), sp)) {
+          const rp = ANDROMEDA.R / ANDROMEDA.gal.distanceTo(camGal) * innerHeight / 2 / Math.tan(FOV / 2 / DEG);
+          if (Math.hypot(sp.x - sx, sp.y - sy) < Math.max(rp * 0.6, rad)) best = { kind: "andromeda", name: ANDROMEDA.name };
+        }
+        if (!best) {
+          let bn = 1e9;
+          for (const nb of NEBULAS) {
+            if (!nb.mesh.visible || !project(_v.copy(nb.mesh.position), sp)) continue;
+            const d = nb.mesh.position.length(), rp = nb.R / d * innerHeight / 2 / Math.tan(FOV / 2 / DEG);
+            const m = Math.hypot(sp.x - sx, sp.y - sy);
+            if (m < Math.max(rp * 0.8, rad) && m < bn) { bn = m; best = { kind: "nebula", name: nb.name, neb: nb }; }
+          }
+        }
         selected = best;
       }
 
       function resolveTarget(t) { // where is the target, measured from the current system's star (km)
         if (t.kind === "bh") return { c: BH_GAL.clone().sub(SYS.star.gal).multiplyScalar(LY), R: BH_RS, stop: BH_RS * 32, bh: true };
+        if (t.kind === "andromeda") return { c: ANDROMEDA.gal.clone().sub(SYS.star.gal).multiplyScalar(LY), R: ANDROMEDA.R * LY, stop: ANDROMEDA.R * LY * 1.6 };
+        if (t.kind === "nebula") return { c: t.neb.gal.clone().sub(SYS.star.gal).multiplyScalar(LY), R: t.neb.R * LY, stop: t.neb.R * LY * 2.4 };
         const base = t.star.id === SYS.star.id ? new THREE.Vector3() : t.star.gal.clone().sub(SYS.star.gal).multiplyScalar(LY);
         if (t.kind === "star") return { c: base, R: t.star.Rs * RSUN, stop: Math.max(t.star.Rs * RSUN * 30, 0.15 * AU) };
         if (t.kind === "city") {
@@ -2303,6 +2382,9 @@
             out.push({ score: (n.startsWith(q) ? 0.2 : 1.2) + (n === q ? -0.2 : 0), t: { kind: "city", star: SUN, name: C[i][0], i }, label: C[i][0], sub: "city in " + C[i][1] }); } }
         if ("sun".startsWith(q)) out.push({ score: 0, t: { kind: "star", star: SUN }, label: "Sun", sub: "our star" });
         if (BH_NAME.toLowerCase().startsWith(q) || "black hole".startsWith(q) || q.startsWith("black")) out.push({ score: 0, t: { kind: "bh", name: BH_NAME }, label: BH_NAME, sub: "giant black hole in the middle of the galaxy" });
+        if ("andromeda galaxy".includes(q) || (q.length >= 3 && "galaxy".startsWith(q))) out.push({ score: 0, t: { kind: "andromeda", name: ANDROMEDA.name }, label: ANDROMEDA.name, sub: "galaxy · " + fmtDist(ANDROMEDA.gal.distanceTo(camGal) * LY) });
+        for (const nb of NEBULAS) { const n = nb.name.toLowerCase();
+          if (n.includes(q) || (q.length >= 3 && "nebula".startsWith(q))) out.push({ score: n.startsWith(q) ? 0.1 : 0.6, t: { kind: "nebula", name: nb.name, neb: nb }, label: nb.name, sub: "nebula · " + fmtDist(nb.gal.distanceTo(camGal) * LY) }); }
         // nearby stars and their planets
         const g = galOf(new THREE.Vector3()), stars = [];
         for (const s of sectors.values()) for (let i = 0; i < s.n; i++) {
@@ -2324,7 +2406,7 @@
       function showResults() {
         results = searchAll(qEl.value); resOn = 0;
         if (!results.length) { resEl.innerHTML = qEl.value.trim() ? "<div>Nothing found 🤔</div>" : ""; resEl.classList.toggle("hidden", !qEl.value.trim()); return; }
-        resEl.innerHTML = results.map((r, i) => `<div data-i="${i}" class="${i === 0 ? "on" : ""}">${r.t.kind === "star" ? "⭐" : r.t.kind === "city" ? "🏙️" : r.t.kind === "bh" ? "🕳️" : "🪐"} ${r.label}<small>${r.sub}</small></div>`).join("");
+        resEl.innerHTML = results.map((r, i) => `<div data-i="${i}" class="${i === 0 ? "on" : ""}">${r.t.kind === "star" ? "⭐" : r.t.kind === "city" ? "🏙️" : r.t.kind === "bh" ? "🕳️" : r.t.kind === "nebula" ? "🌫️" : r.t.kind === "andromeda" ? "🌀" : "🪐"} ${r.label}<small>${r.sub}</small></div>`).join("");
         resEl.classList.remove("hidden");
       }
       function chooseResult(i) {
@@ -2351,6 +2433,181 @@
       //  START: build Earth's map, then the Sun's system
       // =====================================================================
       const galaxyPts = buildGalaxyCloud();
+
+      // =====================================================================
+      //  NEBULAS: giant clouds of glowing gas where new stars are born.
+      //  Each one is real 3D fog, so you can fly right through it.
+      //  Types: 0 = cloud, 1 = ring (gas puffed off by a dying star), 2 = tall pillars
+      // =====================================================================
+      const NEBULAS = [
+        { name: "Crimson Veil Nebula", type: 0, R: 400, off: [8640, 288, -9120], seed: 11, outer: [1.0, 0.22, 0.32], core: [0.3, 0.85, 0.8], hot: [0.75, 0.85, 1.0], about: "Glowing red gas where new stars are born" },
+        { name: "Emerald Ring Nebula", type: 1, R: 40, off: [-4992, 1344, 4512], seed: 23, outer: [1.0, 0.35, 0.25], core: [0.25, 0.95, 0.6], hot: [0.8, 0.9, 1.0], about: "A ring of gas puffed out by a dying star" },
+        { name: "Blue Lantern Nebula", type: 0, R: 200, off: [-2880, -576, -3264], seed: 37, outer: [0.25, 0.45, 1.0], core: [0.65, 0.8, 1.0], hot: [0.9, 0.95, 1.0], about: "Dust lit up blue by bright young stars" },
+        { name: "Phoenix Nebula", type: 2, R: 550, off: [-14400, 384, -5760], seed: 51, outer: [1.0, 0.42, 0.18], core: [1.0, 0.8, 0.45], hot: [1.0, 0.95, 0.85], about: "Tall pillars of gas and dust, like a bird of fire" },
+        { name: "Violet Dragon Nebula", type: 0, R: 380, off: [16320, -864, 12480], seed: 67, outer: [0.75, 0.25, 0.95], core: [1.0, 0.45, 0.7], hot: [0.85, 0.85, 1.0], about: "Purple and pink gas twisting like a dragon" },
+        // the giant one OUTSIDE the galaxy (Parker's idea!). "at" = its spot measured from the middle of the galaxy
+        { name: "Colossus Nebula", type: 0, R: 12500, at: [80000, 0, -140000], seed: 89, outer: [1.0, 0.2, 0.55], core: [0.3, 0.9, 1.0], hot: [1.0, 0.9, 0.6], about: "A GIANT nebula floating outside the galaxy!" },
+      ];
+      // 20 more nebulas spread through the spiral arms (made by math, the same every time)
+      {
+        const r = mulberry(4242), pick = (a) => a[Math.floor(r() * a.length)];
+        const ADJ = ["Scarlet", "Sapphire", "Golden", "Ghost", "Thunder", "Coral", "Jade", "Amber", "Frost", "Ember", "Storm", "Lotus", "Comet", "Tiger", "Crystal", "Shadow", "Aurora", "Cosmic", "Ruby", "Starfire"];
+        const NOUN = ["Cloud", "Veil", "Rose", "Wing", "Eye", "Claw", "Fan", "Flame", "Spiral", "Crown", "Whale", "Owl", "Butterfly", "Jellyfish", "Tornado", "Castle", "Feather", "Wolf"];
+        const PAL = [ // outer gas, middle gas, hot stars
+          [[1.0, 0.22, 0.32], [0.3, 0.85, 0.8], [0.75, 0.85, 1.0]],
+          [[1.0, 0.3, 0.6], [0.45, 0.6, 1.0], [0.9, 0.9, 1.0]],
+          [[1.0, 0.45, 0.15], [1.0, 0.8, 0.4], [1.0, 0.95, 0.85]],
+          [[0.25, 0.45, 1.0], [0.7, 0.85, 1.0], [0.9, 0.95, 1.0]],
+          [[0.7, 0.25, 0.95], [1.0, 0.45, 0.7], [0.85, 0.85, 1.0]],
+          [[0.9, 0.3, 0.2], [0.2, 0.95, 0.55], [0.8, 0.9, 1.0]],
+          [[1.0, 0.15, 0.2], [1.0, 0.7, 0.3], [1.0, 0.9, 0.7]],
+        ];
+        const used = new Set(NEBULAS.map((n) => n.name));
+        while (NEBULAS.length < 26) {
+          const rad = 6000 + r() * 40000, th = r() * Math.PI * 2, x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+          if (r() > armF(x, z)) continue;                                            // stay in the spiral arms
+          if (Math.hypot(x - SUN_GAL.x, z - SUN_GAL.z) < 3000) continue;             // not too close to home
+          const name = pick(ADJ) + " " + pick(NOUN) + " Nebula"; if (used.has(name)) continue; used.add(name);
+          const t = r(), type = t < 0.65 ? 0 : t < 0.8 ? 1 : 2, c = pick(PAL);
+          const R = type === 1 ? 30 + r() * 60 : 200 + r() * 600;
+          NEBULAS.push({ name, type, R: Math.round(R), at: [x, (r() - 0.5) * 300, z], seed: 100 + NEBULAS.length * 13, outer: c[0], core: c[1], hot: c[2],
+            about: type === 1 ? "A ring of gas puffed out by a dying star" : type === 2 ? "Tall pillars of gas and dust" : "Glowing gas where new stars are born" });
+        }
+      }
+      const NEB_FS = `
+        ${NOISE_GLSL}
+        uniform vec3 uCam; uniform float uSeed; uniform float uType; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform float uDay;
+        varying vec3 vO;
+        float dens(vec3 p, out float dust, out float r){
+          r = length(p);
+          float w = snoise(p * 1.7 + uSeed);
+          vec3 q = p + vec3(w, -w, w * 0.5) * 0.35;
+          float n = fbm3(q * 2.6 + uSeed, 4);
+          float shape;
+          if (uType < 0.5) shape = 1.0 - smoothstep(0.15, 1.0, r);
+          else if (uType < 1.5) { float e = (r - 0.55) / 0.16; shape = exp(-e * e); }
+          else { shape = (1.0 - smoothstep(0.1, 1.0, r)) * smoothstep(-0.2, 0.6, snoise(vec3(p.x * 3.0, p.y * 0.6, p.z * 3.0) + uSeed)); } // tall pillars
+          float d = max(n * 1.3 + shape * 1.15 - 0.72, 0.0) * (1.0 - smoothstep(0.85, 1.0, r));
+          dust = max(snoise(q * 3.4 - uSeed) + 0.5 * snoise(q * 7.0) - 0.2, 0.0) * shape * 2.5;
+          return d;
+        }
+        void main(){
+          vec3 rd = normalize(vO - uCam);
+          float b = dot(uCam, rd), c = dot(uCam, uCam) - 1.0, h = b * b - c;
+          if (h <= 0.0) discard;
+          h = sqrt(h);
+          float t0 = max(-b - h, 0.0), t1 = -b + h;
+          if (t1 <= 0.0) discard;
+          float dt = (t1 - t0) / 28.0;
+          float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+          vec3 col = vec3(0.0); float T = 1.0;
+          for (int i = 0; i < 28; i++) {
+            float dust, r; float d = dens(uCam + rd * t, dust, r);
+            vec3 e = mix(uC2, uC1, smoothstep(0.1, 0.7, r + 0.15 * d));   // different gas glows different colors
+            e += uC3 * exp(-r * r * 16.0) * 2.0;                          // hot young stars light up the middle
+            col += T * e * d * dt * 1.3;
+            T *= exp(-(dust * 2.2 + d * 0.35) * dt * 3.0);                // dark dust blocks the light behind it
+            if (T < 0.02) break;
+            t += dt;
+          }
+          float k = 1.0 - uDay * 0.95;
+          gl_FragColor = vec4((1.0 - exp(-col * 1.6)) * k, (1.0 - T) * k);
+        }`;
+      for (const nb of NEBULAS) {
+        nb.gal = nb.at ? new THREE.Vector3(...nb.at) : SUN_GAL.clone().add(new THREE.Vector3(...nb.off));
+        nb.U = { uCam: { value: new THREE.Vector3() }, uSeed: { value: nb.seed }, uType: { value: nb.type }, uDay: { value: 0 },
+          uC1: { value: new THREE.Vector3(...nb.outer) }, uC2: { value: new THREE.Vector3(...nb.core) }, uC3: { value: new THREE.Vector3(...nb.hot) } };
+        nb.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ uniforms: nb.U,
+          vertexShader: `varying vec3 vO; void main(){ vO = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: NEB_FS, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
+          blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+        nb.mesh.scale.setScalar(nb.R); nb.mesh.frustumCulled = false; nb.mesh.renderOrder = 5;
+        skyScene.add(nb.mesh);
+      }
+      // =====================================================================
+      //  THE UNIVERSE OUTSIDE: once you leave our galaxy, the sky fills up with
+      //  other galaxies. Big spirals, round golden ones, and hundreds of thousands
+      //  of tiny faraway ones. Made by math, the same every time.
+      // =====================================================================
+      const farGalMat = new THREE.ShaderMaterial({
+        uniforms: { uOut: { value: 0 } },
+        vertexShader: `varying vec3 vO; void main(){ vO = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uOut; varying vec3 vO;
+          vec3 hash33(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+          // one galaxy per box of the sky (if the dice say so). We look at the 8 boxes nearest
+          // this spot, so galaxies near a box edge are never cut in half.
+          vec3 one(vec3 p, vec3 cell, float sc, float chance, float size, float detail){
+            vec3 h = hash33(cell + sc);
+            if (h.x > chance) return vec3(0.0);
+            vec3 c = normalize(cell + 0.5 + (hash33(cell * 1.7 + 3.1) - 0.5) * 0.6) * sc; // its middle, on the sky
+            if (floor(c) != cell) return vec3(0.0);
+            vec3 off = p - c;
+            vec3 n = normalize(c), a = normalize(cross(n, hash33(cell + 9.9) - 0.5)), b = cross(n, a);
+            float rad = size * (0.4 + 0.6 * h.y * h.y);
+            vec2 q = vec2(dot(off, a), dot(off, b)) / rad;
+            q.y /= 0.25 + 0.75 * h.z;                      // seen from the side = squashed
+            float r = length(q);
+            if (r > 1.6) return vec3(0.0);
+            vec3 hz = hash33(cell + 21.0);
+            float bright = 0.25 + 0.75 * hz.x * hz.x;
+            if (hz.y < 0.35) return vec3(1.0, 0.82, 0.6) * exp(-r * r * 5.0) * bright; // round golden galaxy
+            // spiral galaxy: yellow middle, blue arms
+            float ang = atan(q.y, q.x);
+            float arms = 0.5 + 0.5 * cos(2.0 * ang - log(r + 0.05) * 4.0 + hz.z * 6.28);
+            float disk = exp(-r * 3.2) * mix(1.0, 0.25 + 0.95 * arms, detail);
+            float core = exp(-r * r * 40.0);
+            return (vec3(0.55, 0.68, 1.0) * disk * 0.8 + vec3(1.0, 0.85, 0.6) * core * 1.2) * bright;
+          }
+          vec3 layer(vec3 d, float sc, float chance, float size, float detail){
+            vec3 p = d * sc, base = floor(p - 0.5), sum = vec3(0.0);
+            for (int i = 0; i < 8; i++) {
+              vec3 o = vec3(float(i - (i / 2) * 2), float((i / 2) - (i / 4) * 2), float(i / 4));
+              sum += one(p, base + o, sc, chance, size, detail);
+            }
+            return sum;
+          }
+          void main(){
+            vec3 d = normalize(vO);
+            vec3 c = layer(d, 18.0, 0.18, 0.13, 1.0) * 1.1   // a few big ones you can see the arms on
+                   + layer(d, 60.0, 0.45, 0.2, 1.0) * 0.8    // lots of medium ones
+                   + layer(d, 170.0, 0.6, 0.25, 0.4) * 0.6   // many small ones
+                   + layer(d, 420.0, 0.7, 0.3, 0.0) * 0.45;  // hundreds of thousands of tiny dots
+            gl_FragColor = vec4(c * uOut, 1.0);
+          }`,
+        side: THREE.BackSide, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+      });
+      const farGalaxies = new THREE.Mesh(new THREE.SphereGeometry(1e6, 64, 32), farGalMat);
+      farGalaxies.renderOrder = -100; farGalaxies.frustumCulled = false; skyScene.add(farGalaxies);
+      // ---------- ANDROMEDA: our galaxy's real big neighbor, 2.5 million light-years away ----------
+      // It sits where astronomers really see it (galactic longitude 121 degrees, latitude -22 degrees),
+      // is about 1.6 times wider than our galaxy, and is tilted so we see it almost from the side.
+      const ANDROMEDA = { name: "Andromeda Galaxy", R: 110000, about: "Our galaxy's biggest neighbor!<br>About 1 trillion stars" };
+      {
+        const l = 121.2 * Math.PI / 180, b = -21.6 * Math.PI / 180;
+        const dir = new THREE.Vector3(-Math.cos(b) * Math.cos(l), Math.sin(b), Math.cos(b) * Math.sin(l)); // from the Sun (the galaxy middle is toward -x)
+        ANDROMEDA.gal = SUN_GAL.clone().addScaledVector(dir, 2.5e6);
+        ANDROMEDA.pts = buildGalaxyCloud(140000, 31337, 2.2); // bigger puffs: it is bigger and has fewer of them, so it stays as bright as ours
+        ANDROMEDA.pts.scale.setScalar(1.6);
+        ANDROMEDA.pts.rotation.set(1.35, 0.6, 0.2);
+      }
+      function updateFarGalaxies(day) {
+        ANDROMEDA.pts.position.copy(ANDROMEDA.gal).sub(camGal);
+        const galR = Math.hypot(camGal.x, camGal.z);
+        const out = Math.max((galR - 46000) / 14000, (Math.abs(camGal.y) - 2500) / 6000); // how far outside our galaxy we are
+        const f = THREE.MathUtils.smoothstep(out, 0, 1) * (1 - day);
+        farGalMat.uniforms.uOut.value = f;
+        farGalaxies.visible = f > 0.005;
+      }
+      function updateNebulas(day) {
+        for (const nb of NEBULAS) {
+          nb.mesh.position.copy(nb.gal).sub(camGal);
+          const d = nb.mesh.position.length();
+          nb.mesh.visible = nb.R / d > 0.0012; // too far away to see: skip it
+          nb.U.uCam.value.copy(nb.mesh.position).negate().divideScalar(nb.R);
+          nb.U.uDay.value = day;
+        }
+      }
       setSystem(SUN);
       const EARTH = () => SYS.planets.find((p) => p.name === "Earth");
       initPosition();
@@ -2377,21 +2634,94 @@
           for (const pl of SYS.planets) if (pl.name === "Earth" || pl.name === "Moon") buildPlanet(pl);
           runBuildQueue(1e9);
           initPosition(); loadStep = 3; ready = true;
-          loadEl.textContent = "Ready! " ; startBtn.disabled = false; startBtn.textContent = "Start Exploring 🚀";
+          loadEl.textContent = "Ready! " ; startBtn.disabled = false; startBtn.textContent = "🚀 Free Explore"; scnBtn.disabled = false;
         }
       }
-      function start() {
+      function start(scn) {
         if (!ready || playing) return;
         playing = true; document.getElementById("menu").classList.add("hidden"); document.getElementById("hud").classList.remove("hidden");
         if (isTouch) document.getElementById("touch").classList.remove("hidden");
-        toast("Welcome to space! 🌍", 2.5);
+        if (scn && scn.go) { scn.go(); toast(scn.hint, 5); }
+        else toast("Welcome to space! 🌍", 2.5);
       }
-      startBtn.addEventListener("click", start);
+      startBtn.addEventListener("click", () => start());
+
+      // ---------- SCENARIOS: start somewhere exciting ----------
+      // jump straight to a spot (gal = where, in light-years) and look at another spot
+      function jumpGal(gal, lookGal) {
+        cam.p.copy(gal).sub(SYS.star.gal).multiplyScalar(LY);
+        lookQuat(cam.p, _w.copy(lookGal).sub(SYS.star.gal).multiplyScalar(LY), cam.q);
+        cam.vq = cam.q.clone(); shipQ.copy(cam.q); shipP.copy(cam.p); cam.vel.set(0, 0, 0); autopilot = null;
+      }
+      // jump next to something you could search for (a planet, nebula, Andromeda...)
+      function jumpTo(t, side) {
+        selected = t;
+        const r = resolveTarget(t);
+        const dir = side ? side.clone().normalize() : (r.sunDir ? r.sunDir.clone().multiplyScalar(1).add(new THREE.Vector3(0.3, 0.35, 0.2)).normalize() : new THREE.Vector3(0.4, 0.3, 0.85).normalize());
+        cam.p.copy(r.c).addScaledVector(dir, r.stop);
+        lookQuat(cam.p, r.c, cam.q);
+        cam.vq = cam.q.clone(); shipQ.copy(cam.q); shipP.copy(cam.p); cam.vel.set(0, 0, 0); autopilot = null;
+      }
+      const SCENARIOS = [
+        { em: "🌍", name: "Home Sweet Home", about: "Float above Earth and look down at the clouds and cities.", hint: "This is home! Try H anytime to come back here 🌍" },
+        { em: "🌙", name: "Moon Trip", about: "Start right next to the Moon. Can you land on it?", hint: "Fly down slowly with W and land on the Moon! 🌙", go: () => jumpTo({ kind: "planet", star: SUN, name: "Moon" }) },
+        { em: "🪐", name: "Ring Rider", about: "Hang out next to Saturn and its giant rings.", hint: "Fly through Saturn's rings, but watch out! 🪐", go: () => jumpTo({ kind: "planet", star: SUN, name: "Saturn" }) },
+        { em: "🌫️", name: "Lost in a Nebula", about: "Wake up inside the glowing red Crimson Veil Nebula.", hint: "You're inside a nebula! Press H to find your way home 🌫️",
+          go: () => { const nb = NEBULAS.find((n) => n.name === "Crimson Veil Nebula"); jumpGal(nb.gal.clone().add(new THREE.Vector3(nb.R * 0.3, nb.R * 0.1, nb.R * 0.35)), nb.gal); selected = { kind: "nebula", name: nb.name, neb: nb }; } },
+        { em: "🕳️", name: "Black Hole Danger!", about: "Start near Sagittarius A*, the giant black hole in the middle of the galaxy.", hint: "Don't fall in! ...or do 😵 (it's at the middle of your screen)",
+          go: () => jumpTo({ kind: "bh", name: BH_NAME }, new THREE.Vector3(0.9, 0.22, 0.4)) },
+        { em: "🌌", name: "The Whole Galaxy", about: "See our whole galaxy from far above, with all its spiral arms.", hint: "This is our galaxy! Earth is in there somewhere 🌌",
+          go: () => jumpGal(new THREE.Vector3(0, 70000, 45000), new THREE.Vector3(0, 0, 0)) },
+        { em: "🌀", name: "Andromeda Adventure", about: "Visit our biggest neighbor galaxy, 2.5 million light-years away.", hint: "Welcome to Andromeda! Look around at all the galaxies 🌀", go: () => jumpTo({ kind: "andromeda", name: ANDROMEDA.name }) },
+        { em: "💥", name: "The Colossus", about: "Float next to the GIANT nebula outside the galaxy.", hint: "The Colossus Nebula is 25,000 light-years wide! 💥",
+          go: () => { const nb = NEBULAS.find((n) => n.name === "Colossus Nebula"); jumpTo({ kind: "nebula", name: nb.name, neb: nb }); } },
+      ];
+      const scnBtn = document.getElementById("scnBtn"), menuEl = document.getElementById("menu"), scnPanel = document.getElementById("scnPanel");
+      document.getElementById("scnGrid").innerHTML = SCENARIOS.map((c, i) => `<div class="card" data-i="${i}"><div class="em">${c.em}</div><b>${c.name}</b><span>${c.about}</span></div>`).join("");
+      document.getElementById("scnGrid").addEventListener("click", (e) => { const c = e.target.closest(".card"); if (c) start(SCENARIOS[+c.dataset.i]); });
+      scnBtn.addEventListener("click", () => { if (!ready) return; menuEl.classList.add("scn"); scnPanel.classList.remove("hidden"); });
+      document.getElementById("scnBack").addEventListener("click", () => { menuEl.classList.remove("scn"); scnPanel.classList.add("hidden"); });
       addEventListener("resize", resize); resize();
 
       // =====================================================================
       //  EVERY FRAME
       // =====================================================================
+      // lens flare "bubbles": [position along the line sun -> center -> beyond, size (fraction of screen height), color, ring?]
+      const FLARES = [[0.0, 0.16, "255,240,210", 0], [0.35, 0.03, "255,200,120", 0], [0.55, 0.07, "120,255,170", 0], [0.72, 0.04, "170,140,255", 0],
+        [1.0, 0.11, "255,170,110", 1], [1.25, 0.05, "140,210,255", 0], [1.5, 0.15, "120,180,255", 1], [1.8, 0.08, "255,130,200", 0], [2.1, 0.22, "180,255,200", 1]];
+      const flaresEl = document.getElementById("flares");
+      const flareDivs = FLARES.map(([, , c, ring]) => {
+        const d = document.createElement("div");
+        d.style.background = ring ? `radial-gradient(circle, rgba(${c},0) 55%, rgba(${c},0.55) 66%, rgba(${c},0.15) 74%, rgba(${c},0) 80%)`
+          : `radial-gradient(circle, rgba(${c},0.5) 0%, rgba(${c},0.32) 45%, rgba(${c},0.12) 62%, rgba(${c},0) 70%)`;
+        flaresEl.appendChild(d); return d;
+      });
+      const _fl = { x: 0, y: 0 }, _fd = new THREE.Vector3(), _fc = new THREE.Vector3();
+      let flareA = 0;
+      function updateFlares(dt) {
+        let want = 0;
+        if (sunCore.visible && mode !== "walk") {
+          const rel = _fd.copy(eye).negate();
+          if (project(rel, _fl)) {
+            const dir = rel.normalize(); let blocked = false;
+            for (const pl of SYS.planets) { // is a planet in the way?
+              _fc.copy(pl.pos).sub(eye); const t = _fc.dot(dir);
+              if (t > 0 && _fc.addScaledVector(dir, -t).length() < pl.R * 0.998) { blocked = true; break; }
+            }
+            const cx = innerWidth / 2, cy = innerHeight / 2, off = Math.hypot(_fl.x - cx, _fl.y - cy) / Math.hypot(cx, cy);
+            if (!blocked) want = (1 - smooth(0.85, 1.25, off)) * (0.35 + 0.65 * smooth(0, 0.5, 1 - off)) * sunCore.material.color.r / 1.9;
+          }
+        }
+        flareA += (Math.min(1, want) - flareA) * (1 - Math.exp(-dt * 12)); // fade in/out smoothly
+        flaresEl.style.display = flareA > 0.01 ? "block" : "none";
+        if (flareA <= 0.01) return;
+        const cx = innerWidth / 2, cy = innerHeight / 2, H = innerHeight;
+        FLARES.forEach(([k, size], i) => {
+          const d = flareDivs[i], x = _fl.x + (cx - _fl.x) * k, y = _fl.y + (cy - _fl.y) * k, w = size * H * (i === 0 ? 1 + flareA : 1);
+          d.style.left = x + "px"; d.style.top = y + "px"; d.style.width = d.style.height = w + "px";
+          d.style.opacity = (flareA * (i === 0 ? 0.9 : 0.75)).toFixed(3);
+        });
+      }
       const xhairEl = document.getElementById("xhair"), promptEl = document.getElementById("prompt"), helmetEl = document.getElementById("helmet"), suitEl = document.getElementById("suit");
       const labelsEl = document.getElementById("labels"), infoEl = document.getElementById("info"), selEl = document.getElementById("sel"), ringEl = document.getElementById("selRing");
       const labelPool = [];
@@ -2520,17 +2850,28 @@
 
         // ---- switch solar systems when another star is closer ----
         sysCheckT -= dt;
-        if (sysCheckT <= 0) {
-          sysCheckT = 0.2;
-          galOf(camGal);
-          if (ns) {
-            const st = starFrom(ns.sec, ns.i);
-            if (st.id !== SYS.star.id && ns.d * LY < 0.7 * cam.p.length()) {
-              const oldGal = SYS.star.gal.clone();
-              cam.p.add(oldGal.sub(st.gal).multiplyScalar(LY));
-              setSystem(st);
-              toast("Entering the " + st.name + " system ⭐", 2);
+        galOf(camGal);
+        {
+          // Far from every star the km numbers get so big the computer has to round them, and the
+          // ship shakes. So out there we measure from an invisible marker right where we are.
+          // This runs EVERY frame, so even super fast flying can't get ahead of it.
+          const VOIDR = 0.02 * LY, far = cam.p.length();
+          const rebase = (st) => { const sh = _t.copy(SYS.star.gal).sub(st.gal).multiplyScalar(LY); cam.p.add(sh); shipP.add(sh); setSystem(st); };
+          let switched = false;
+          if (sysCheckT <= 0) {
+            sysCheckT = 0.2;
+            if (ns) {
+              const st = starFrom(ns.sec, ns.i);
+              if (st.id !== SYS.star.id && (ns.d * LY < 0.7 * far || (SYS.star.void && ns.d * LY < 2 * VOIDR))) {
+                rebase(st); switched = true;
+                toast("Entering the " + st.name + " system ⭐", 2);
+              }
             }
+          }
+          if (!switched && far > VOIDR && !(ns && ns.d * LY < 2 * VOIDR)) {
+            if (SYS.star.void) { // already in deep space: just slide the marker to us (cheap, nothing to rebuild)
+              SYS.star.gal.addScaledVector(cam.p, 1 / LY); shipP.sub(cam.p); cam.p.set(0, 0, 0);
+            } else rebase({ id: "void", void: true, gal: camGal.clone(), lum: 0, T: 5772, Rs: 1e-6, type: 0, color: [1, 1, 1], seed: 0, name: "Deep space", code: "" });
           }
         }
         galOf(camGal);
@@ -2560,6 +2901,8 @@
         starMat.uniforms.uOff.value.copy(anchor).sub(camGal);
         starMat.uniforms.uAnchor.value.copy(anchor);
         galaxyPts.position.copy(camGal).negate();
+        updateNebulas(galMat.uniforms.uDay.value);
+        updateFarGalaxies(galMat.uniforms.uDay.value);
         const starRel = _t.copy(eye).negate();
         const dStar = eye.length();
         SYS.body.position.copy(starRel);
@@ -2569,10 +2912,13 @@
         const gs = Math.max(SYS.Rkm * 9, dStar * pxAng * 26);
         SYS.glow.scale.set(gs, gs, 1);
         SYS.glow.material.opacity = (1 - smooth(0.003 * LY, 0.008 * LY, dStar)) * 0.9;
-        SYS.body.visible = dStar < 0.01 * LY;
-        sunLight.position.copy(starRel).normalize(); sunLight.target.position.set(0, 0, 0);
+        SYS.body.visible = dStar < 0.01 * LY && !SYS.star.void;
+        if (SYS.star.void) SYS.glow.material.opacity = 0;
+        if (SYS.star.void) sunLight.position.copy(BH_GAL).sub(camGal).normalize(); // deep space: the only light comes from the galaxy
+        else sunLight.position.copy(starRel).normalize();
+        sunLight.target.position.set(0, 0, 0);
 
-        dayF = 0;
+        dayF = 0; let atmF = 0, sunElev = 1;
         for (const pl of SYS.planets) {
           const rel = _w.copy(pl.pos).sub(eye); const d = rel.length();
           if (!pl.built && ready && d < pl.R * 4000) buildPlanet(pl);
@@ -2593,6 +2939,26 @@
             const a = (d - pl.R) / (pl.atm.H * 6);
             const up = _f.copy(eye).sub(pl.pos).normalize();
             dayF = Math.max(dayF, (1 - smooth(0.25, 1, a)) * smooth(-0.15, 0.12, up.dot(U.uSun.value)) * pl.atm.day);
+            const inA = 1 - smooth(0.25, 1, a);
+            if (inA > atmF) { atmF = inA; sunElev = up.dot(U.uSun.value); }
+          }
+        }
+        // ---- the Sun's glare: a blinding white disk with a soft glow, warmer and dimmer near the horizon ----
+        {
+          const near = dStar < 0.01 * LY && SYS.body.visible;
+          sunCore.visible = sunHalo.visible = near;
+          if (near) {
+            const pos = _r.copy(eye).negate().multiplyScalar(Math.max(0.5, 1 - SYS.Rkm * 1.3 / dStar)); // just in front of the Sun so its disk glows too
+            sunCore.position.copy(pos); sunHalo.position.copy(pos);
+            const sc = SYS.sunC, low = atmF * (1 - smooth(0.0, 0.35, sunElev)); // 1 = sunset in thick air
+            const ext = atmF * (1 - smooth(-0.04, 0.06, sunElev));               // sun sinking behind the air
+            const cr = sc.x, cg = sc.y * (1 - low * 0.4), cb = sc.z * (1 - low * 0.75);
+            const bright = 1.9 * (1 - ext * 0.7);
+            sunCore.material.color.setRGB(cr * bright, cg * bright, cb * bright);
+            sunCore.scale.setScalar(Math.max(SYS.Rkm * 4.5, dStar * 0.05));
+            sunHalo.material.color.setRGB(cr, cg * (1 - low * 0.3), cb * (1 - low * 0.6));
+            sunHalo.material.opacity = (0.08 + atmF * 0.32) * (1 - ext * 0.6);
+            sunHalo.scale.setScalar(dStar * (0.5 + atmF * 0.5));
           }
         }
         runBuildQueue(playing ? 4 : 30);
@@ -2676,6 +3042,7 @@
           if (mode === "eva") { const d = airlockKm(_t).distanceTo(cam.p) * 1000; if (d < 8) pr = "Press X to go back inside 🏠"; }
           if (promptEl.textContent !== pr) { promptEl.textContent = pr; promptEl.style.opacity = pr ? 1 : 0; }
           helmetEl.style.display = mode === "eva" ? "block" : "none";
+          updateFlares(dt);
           xhairEl.style.display = time - padSeenT < 6 && mode !== "walk" ? "block" : "none";
           if (mode === "eva") suitEl.textContent = "SUIT  O\u2082 98%  \u00b7  SPEED " + Math.round(cam.vel.length() * 1000) + " m/s  (max 25)  \u00b7  HATCH " + Math.round(airlockKm(_t).distanceTo(cam.p) * 1000) + " m";
           if (hudT <= 0) { hudT = 0.12; updateHud(nearPl, nearAlt, landed, ns, galR); }
@@ -2689,10 +3056,10 @@
         const bhD = bhRel(_w).length();
         if (bhD < BH_RS * 5000) where = "🕳️ Near the black hole <b>" + BH_NAME + "</b> · " + fmtDist(Math.max(0, bhD - BH_RS));
         else if (nearPl && nearAlt < nearPl.R * 6) where = (landed && v < 0.05 ? "🛬 Landed on <b>" + nearPl.name + "</b>" : "🪐 Near <b>" + nearPl.name + "</b> · height " + fmtDist(Math.max(nearAlt, 0)));
-        else if (cam.p.length() < 120 * AU) where = "☀️ In the <b>" + SYS.star.name + "</b> system";
+        else if (cam.p.length() < 120 * AU && !SYS.star.void) where = "☀️ In the <b>" + SYS.star.name + "</b> system";
         else if (galR > 52000 || Math.abs(camGal.y) > 4000) where = "🌌 Outside the galaxy!";
         else where = "✨ Deep space · nearest star <b>" + (ns ? starFrom(ns.sec, ns.i).name : "?") + "</b> " + (ns ? fmtDist(ns.d * LY) : "");
-        infoEl.innerHTML = where + "<br>⭐ Star: <b>" + SYS.star.name + "</b> (" + STAR_TYPES[SYS.star.type] + ", " + SYS.planets.filter((p) => p.kind !== "moon").length + " planets)" +
+        infoEl.innerHTML = where + (SYS.star.void ? "<br>⭐ No star nearby" : "<br>⭐ Star: <b>" + SYS.star.name + "</b> (" + STAR_TYPES[SYS.star.type] + ", " + SYS.planets.filter((p) => p.kind !== "moon").length + " planets)") +
           "<br>🚀 Speed: <b>" + fmtSpeed(v) + "</b> · scroll speed: <b>" + fmtSpeed(setSpeed) + "</b>" +
           "<br>" + (mode === "ship" ? "🛰️ Science ship" : "🎥 Floating camera") + " · stars nearby: " + nf(starCount) +
           (galR > 52000 || Math.abs(camGal.y) > 4000 ? "<br>This galaxy has about 200 billion stars!" : "");
@@ -2700,6 +3067,12 @@
           let html = "";
           if (selected.kind === "bh") {
             html = "<h3>🕳️ " + BH_NAME + "</h3>Supermassive black hole<br>As heavy as 4 million Suns!<br>Distance: " + fmtDist(Math.max(0, bhRel(_w).length() - BH_RS));
+          } else if (selected.kind === "andromeda") {
+            const d = ANDROMEDA.gal.distanceTo(camGal);
+            html = "<h3>🌀 " + ANDROMEDA.name + "</h3>" + ANDROMEDA.about + "<br>Size: " + nf(ANDROMEDA.R * 2) + " light-years wide<br>Distance: " + fmtDist(d * LY);
+          } else if (selected.kind === "nebula") {
+            const nb = selected.neb, d = nb.gal.distanceTo(camGal);
+            html = "<h3>🌫️ " + nb.name + "</h3>" + nb.about + "<br>Size: " + nf(nb.R * 2) + " light-years wide<br>" + (d < nb.R ? "You are inside it!" : "Distance: " + fmtDist(d * LY));
           } else if (selected.kind === "city") {
             const c = EARTH_MAP.cities[selected.i], r = resolveTarget(selected);
             html = "<h3>🏙️ " + c[0] + "</h3>City in " + c[1] + "<br>" + fmtPop(c[4]) + "<br>Distance: " + fmtDist(r.c.distanceTo(eye));
@@ -2874,7 +3247,7 @@
           if (d < pl.R * 8 || (pl.kind === "moon" && d > 3e7)) continue;
           show(pl.name, rel, "");
         }
-        if (eye.length() > SYS.Rkm * 60) show(SYS.star.name, _w.copy(eye).negate(), "star");
+        if (eye.length() > SYS.Rkm * 60 && !SYS.star.void) show(SYS.star.name, _w.copy(eye).negate(), "star");
         { const bh = bhRel(_w).negate(), d = bh.length(); if (d < 3000 * LY && d > BH_RS * 60) show("🕳️ " + BH_NAME, bh, "star"); }
         // city names when you're close to Earth
         const earth = SYS.star.id === "sun" && SYS.planets.find((p) => p.name === "Earth");
