@@ -31,6 +31,15 @@
       #coreBox input { width: 64px; margin: 6px 0 2px; padding: 4px 6px; font-size: 16px; text-align: center; border-radius: 8px; border: 1.5px solid rgba(120, 180, 255, 0.55); background: rgba(0, 12, 34, 0.8); color: #fff; font-family: inherit; }
       #coreBox input:focus { border-color: #ffd36b; outline: none; }
       #coreVal { font-size: 11px; color: #9fb8e8; }
+      #timeBox { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 138px; pointer-events: auto; text-align: center; font-size: 13px; background: rgba(0, 12, 34, 0.72); padding: 9px 10px; border-radius: 11px; border: 1px solid rgba(120, 170, 255, 0.38); text-shadow: 0 1px 3px #000; }
+      #timeDial { display: block; width: 112px; height: 96px; margin: 3px auto -4px; cursor: grab; touch-action: none; }
+      #timeDial:active { cursor: grabbing; }
+      #timeVal { display: block; font-size: 20px; font-weight: bold; color: #a6e8ff; margin: 0 0 4px; }
+      #timeSlider { display: block; width: 100%; margin: 4px 0 8px; accent-color: #71ceff; }
+      #timeBox button { font-family: inherit; font-weight: bold; font-size: 12px; border: 1px solid rgba(120, 180, 255, 0.5); border-radius: 6px; background: rgba(45, 100, 160, 0.45); color: #dff3ff; padding: 5px 8px; cursor: pointer; }
+      #timeBox button:hover, #timeBox button:focus-visible { border-color: #ffd36b; }
+      #timeBox button.paused { background: rgba(255, 175, 60, 0.35); color: #ffdc9b; }
+      @media (pointer: coarse) and (max-height: 600px) { #timeBox { top: 44%; width: 118px; padding: 5px 8px; } #timeDial { width: 82px; height: 70px; } #timeBox button { min-height: 30px; } }
       #prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); font-size: 22px; font-weight: bold; padding: 10px 18px; border-radius: 12px; background: rgba(0, 0, 0, 0.55); opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; }
       #helmet { display: none; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(10, 14, 20, 0.55) 80%, rgba(5, 7, 10, 0.97) 96%), linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.05) 28%, transparent 36%); }
       #suit { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); font: bold 14px monospace; color: #7fe6ff; letter-spacing: 1px; text-shadow: 0 0 8px rgba(80, 200, 255, 0.8); white-space: nowrap; }
@@ -101,7 +110,22 @@
       <div id="sel" class="hidden"></div>
       <div id="toast"></div>
       <div id="coreBox">🌟 Galaxy core brightness<br><input id="coreSlider" type="number" min="0" max="200" step="10" value="100"> %<div id="coreVal">type 0 to 200</div></div>
-      <div id="help">Drag: look · W A S D: fly · R / F: up / down · Q / E: roll · Shift: boost ×10 · Scroll: set speed · Click a star or planet, then <b>G</b>: go there · <b>/</b>: search · <b>V</b>: ship / camera · Right-drag: look around ship · <b>Middle-drag</b>: orbit around what you selected · <b>X</b>: get up / spacewalk · <b>B</b>: switch ship · <b>H</b>: home · <b>M</b>: galaxy view · <b>Esc</b>: deselect</div>
+      <div id="timeBox">
+        <b>⏱ Time speed</b>
+        <svg id="timeDial" viewBox="0 0 120 104" aria-hidden="true">
+          <path d="M 29.6 90.4 A 43 43 0 1 1 90.4 90.4" fill="none" stroke="#26476f" stroke-width="8" stroke-linecap="round" />
+          <g id="timeTicks" stroke="#94b8dc" stroke-width="1.7" stroke-linecap="round"></g>
+          <circle cx="60" cy="60" r="29" fill="#0c203e" stroke="#4b80a7" stroke-width="1.5" />
+          <g id="timeNeedle" transform="rotate(-27 60 60)"><line x1="60" y1="60" x2="60" y2="26" stroke="#ffd36b" stroke-width="3.5" stroke-linecap="round" /></g>
+          <circle cx="60" cy="60" r="4" fill="#d9f2ff"/>
+          <text x="17" y="102" font-size="10" fill="#9fb8e8">0</text>
+          <text x="91" y="102" font-size="10" fill="#9fb8e8">100</text>
+        </svg>
+        <output id="timeVal" for="timeSlider">1×</output>
+        <input id="timeSlider" aria-label="Simulation time speed" aria-valuetext="1 times normal speed" type="range" min="0" max="10" step="1" value="4">
+        <button id="timePause" type="button">Pause</button> <button id="timeReset" type="button">Reset</button>
+      </div>
+      <div id="help">Drag: look · W A S D: fly · R / F: up / down · Q / E: roll · Shift: boost ×10 · Scroll: set speed · Click a star or planet, then <b>G</b>: go there · <b>/</b>: search · <b>V</b>: ship / camera · Right-drag: look around ship · <b>Middle-drag</b>: orbit around what you selected · <b>X</b>: get up / spacewalk · <b>B</b>: switch ship · <b>H</b>: home · <b>M</b>: galaxy view · <b>Esc</b>: deselect, then main menu</div>
     </div>
 
     <div id="touch" class="hidden">
@@ -125,7 +149,7 @@
       <div id="load">Building the galaxy...</div>
       <div id="keys">
         <b>Drag</b> look around &nbsp; <b>W A S D</b> fly &nbsp; <b>R F</b> up/down &nbsp; <b>Shift</b> boost &nbsp; <b>Scroll</b> speed &nbsp; <b>Right-drag</b> look around ship &nbsp; <b>Middle-drag</b> orbit around the selected object<br>
-        <b>Click</b> a star or planet, then <b>G</b> to fly there &nbsp; <b>V</b> ship / camera &nbsp; <b>H</b> go home to Earth &nbsp; <b>M</b> galaxy view &nbsp; <b>X</b> get up / spacewalk &nbsp; <b>B</b> switch ship<br>
+        <b>Click</b> a star or planet, then <b>G</b> to fly there &nbsp; <b>V</b> ship / camera &nbsp; <b>H</b> go home to Earth &nbsp; <b>M</b> galaxy view &nbsp; <b>X</b> get up / spacewalk &nbsp; <b>B</b> switch ship &nbsp; <b>Esc</b> deselect, then main menu<br>
         <b>Touch:</b> left stick fly · drag look · tap to select · 🔄 makes drag orbit around the selection<br>
         <b>Gamepad:</b> sticks fly/look · triggers up/down · D-pad ↑ select middle · A go · B stop · X home · Y ship/camera · LB/RB speed · R3 orbit mode · L3 boost · D-pad ↓ get up/spacewalk · D-pad ←/→ roll · Start switch ship
       </div>
@@ -313,6 +337,7 @@
       //  THE GALAXY: a spiral with arms. density() says how crowded stars are.
       // =====================================================================
       const SUN_GAL = new THREE.Vector3(26000, 18, 0);
+      const GALAXY_CORE = new THREE.Vector3(0, 0, 0);
       function armF(x, z) {
         const r = Math.hypot(x, z) + 1, th = Math.atan2(z, x);
         const ph = th - Math.log(r / 1500) / 0.27;
@@ -328,11 +353,40 @@
 
       // The far-away look of the galaxy: lots of soft glowing dots.
       const galMat = new THREE.ShaderMaterial({
-        uniforms: { uH: { value: 500 }, uDay: { value: 0 }, uCore: { value: 1 } },
+        uniforms: { uH: { value: 500 }, uDay: { value: 0 }, uCore: { value: 1 }, uTime: { value: 0 }, uTide: { value: 0 }, uTrail: { value: 0 }, uMerge: { value: 0 }, uBurst: { value: 0 }, uTideDir: { value: new THREE.Vector3(1, 0, 0) }, uTrailDir: { value: new THREE.Vector3(0, 0, 1) } },
         vertexShader: `
-          attribute vec3 col; attribute float sz; uniform float uH; uniform float uDay; uniform float uCore; varying vec3 vC; varying float vA;
+          attribute vec3 col; attribute float sz; uniform float uH; uniform float uDay; uniform float uCore; uniform float uTime; uniform float uTide, uTrail, uMerge, uBurst; uniform vec3 uTideDir, uTrailDir; varying vec3 vC; varying float vA;
           void main(){
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            // Differential rotation: inner stars orbit the core faster than
+            // stars in the outer arms (shown with an accelerated time scale).
+            float radius = length(position.xz);
+            float spin = uTime * 0.035 / sqrt(max(radius, 900.0) / 900.0);
+            float cs = cos(spin), sn = sin(spin);
+            vec3 p = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs);
+            // A companion galaxy stretches the outer stars along the line
+            // between the cores, forming tidal arms during the merger.
+            float edge = 0.0, bridge = 0.0, q = 0.0;
+            if (uTide + uTrail + uMerge + uBurst > 0.0001) {
+            vec3 toward = normalize(uTideDir + vec3(0.00001));
+            vec3 trailing = normalize(uTrailDir + vec3(0.00001));
+            edge = smoothstep(5500.0, 30000.0, radius);
+            float along = dot(normalize(p + vec3(0.001)), toward);
+            bridge = pow(max(along, 0.0), 2.0); float tail = pow(max(-along, 0.0), 1.7);
+            // Stars on the near side form a bridge; those on the far side
+            // are pulled into longer, curved tidal tails as the cores orbit.
+            p += toward * uTide * edge * (bridge * 62000.0 - tail * 90000.0);
+            p += trailing * uTrail * edge * (bridge - tail) * (16000.0 + 52000.0 * edge);
+            p.y += (uTide + uTrail * 0.35) * edge * sin(p.x * 0.00014 + radius * 0.00022 + uTime * 0.12) * 12000.0;
+            // During the merger stars mix from two flat disks into a rounded
+            // remnant. Keep some debris in the distant tidal tails.
+            q = fract(sin(dot(position, vec3(0.0137, 0.0711, 0.0319))) * 43758.5453);
+            float h = fract(sin(dot(position, vec3(0.0713, 0.0197, 0.0519))) * 12515.8731) * 2.0 - 1.0;
+            float ang = atan(position.z, position.x) + (q - 0.5) * 3.5 + uTime * 0.009;
+            float r = max(length(position) * 1.02, 100.0);
+            vec3 remnant = vec3(cos(ang) * sqrt(max(0.0, 1.0 - h*h)), h * 0.78, sin(ang) * sqrt(max(0.0, 1.0 - h*h))) * r;
+            p = mix(p, remnant, uMerge * (1.0 - 0.30 * edge * tail));
+            }
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
             gl_Position = projectionMatrix * mv;
             float d = length(mv.xyz);
             float s = sz / d * uH;
@@ -344,8 +398,13 @@
             s = clamp(s, 2.0, 6.0);
             a *= clamp(big, 1.0, 2.5);
             a *= smoothstep(300.0, 1600.0, d) * (1.0 - uDay);
-            a *= mix(uCore, 1.0, smoothstep(2500.0, 9000.0, length(position)));
-            vC = col; vA = a;
+            a *= mix(uCore, 1.0, smoothstep(2500.0, 9000.0, length(p)));
+            // Close encounters trigger a brighter, blue and pink starburst
+            // around the centers and the turbulent bridge.
+            float burstZone = uBurst * (0.7 * exp(-radius / 19000.0) + 0.45 * bridge * edge);
+            vec3 young = mix(vec3(0.55, 0.77, 1.0), vec3(1.0, 0.42, 0.72), step(0.68, q));
+            vC = mix(col, young, clamp(burstZone * 0.65 * step(0.44, q), 0.0, 0.8));
+            vA = a * (1.0 + burstZone * 1.7);
             gl_PointSize = s;
             if (a < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           }`,
@@ -558,10 +617,15 @@
         mars: { beta: [0.0035, 0.0022, 0.0013], H: 11, mie: 0.002, I: 22, day: 0.55 },
         gas: { beta: [0.0005, 0.0007, 0.0012], H: 60, mie: 0.0002, I: 18, day: 0.5 },
         ice: { beta: [0.0003, 0.0007, 0.0016], H: 60, mie: 0.0001, I: 18, day: 0.5 },
+        titan: { beta: [0.021, 0.013, 0.0065], H: 22, mie: 0.006, I: 15, day: 0.9 },
         lava: { beta: [0.008, 0.005, 0.003], H: 10, mie: 0.004, I: 16, day: 0.7 },
       };
       const KIND_NAME = { earth: "Our home planet!", terran: "Earth-like planet with oceans", rock: "Rocky planet", moon: "Moon", desert: "Desert planet", ice: "Ice world", lava: "Lava world", venus: "Cloudy hot planet", gas: "Gas giant (no ground!)", icegiant: "Ice giant (no ground!)" };
       const dirLL = (lon, lat) => { const a = lon / DEG, b = lat / DEG; return new THREE.Vector3(-Math.cos(b) * Math.sin(a), Math.sin(b), -Math.cos(b) * Math.cos(a)); }; // east is to the right when you look at a planet
+      const SATURN_POSITION = dirLL(-150, 0).multiplyScalar(-9.58 * AU);
+      const TITAN_ORBIT_DIR = SATURN_POSITION.clone().normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.85);
+      TITAN_ORBIT_DIR.y = 0.12; TITAN_ORBIT_DIR.normalize();
+      const TITAN_POSITION = SATURN_POSITION.clone().addScaledVector(TITAN_ORBIT_DIR, 1.22e6);
 
       function solarPlanets() {
         const P = (name, kind, R, a, lon, extra = {}) => Object.assign({ name, kind, R, pos: dirLL(lon, 0).multiplyScalar(-a * AU), seed: hash3(name.length, R | 0, 7) }, extra);
@@ -574,6 +638,7 @@
           P("Mars", "desert", 3390, 1.524, -80, { atm: ATM.mars }),
           P("Jupiter", "gas", 69911, 5.2, 120, { atm: ATM.gas, pal: [[0.88, 0.8, 0.66], [0.66, 0.46, 0.33], [0.95, 0.92, 0.86]], bands: 9, turb: 0.35 }),
           P("Saturn", "gas", 58232, 9.58, -150, { atm: ATM.gas, pal: [[0.88, 0.8, 0.6], [0.76, 0.65, 0.45], [0.93, 0.87, 0.72]], bands: 7, turb: 0.2, rings: [1.24, 2.27], tilt: 0.47 }),
+          { name: "Titan", kind: "moon", R: 2575, pos: TITAN_POSITION.clone(), seed: 761, atm: ATM.titan, clouds: "titan" },
           P("Uranus", "icegiant", 25362, 19.2, 40, { atm: ATM.ice, pal: [[0.62, 0.84, 0.87], [0.55, 0.78, 0.84], [0.7, 0.88, 0.9]], bands: 3, turb: 0.05 }),
           P("Neptune", "icegiant", 24622, 30.05, -40, { atm: ATM.ice, pal: [[0.26, 0.42, 0.86], [0.2, 0.33, 0.75], [0.45, 0.6, 0.95]], bands: 5, turb: 0.18 }),
         ];
@@ -1322,10 +1387,10 @@
           shell.renderOrder = -10; sysScene.add(shell); pl.meshes.push(shell); pl.shell = shell;
         }
         if (pl.clouds) {
-          const venus = pl.clouds === "venus";
-          pl.U.uThick.value = venus ? 0.6 : 0.0;
-          const u = Object.assign({}, pl.U, { uCloudC: { value: venus ? new THREE.Vector3(0.95, 0.85, 0.6) : new THREE.Vector3(1, 1, 1) } });
-          const cm = new THREE.Mesh(new THREE.SphereGeometry(pl.R + (venus ? 30 : 11), 192, 96), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SIMPLE_VS, fragmentShader: CLOUD_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+          const venus = pl.clouds === "venus", titan = pl.clouds === "titan";
+          pl.U.uThick.value = venus ? 0.6 : titan ? 0.8 : 0.0;
+          const u = Object.assign({}, pl.U, { uCloudC: { value: venus ? new THREE.Vector3(0.95, 0.85, 0.6) : titan ? new THREE.Vector3(0.95, 0.60, 0.25) : new THREE.Vector3(1, 1, 1) } });
+          const cm = new THREE.Mesh(new THREE.SphereGeometry(pl.R + (venus ? 30 : titan ? 40 : 11), 192, 96), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SIMPLE_VS, fragmentShader: CLOUD_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false }));
           sysScene.add(cm); pl.meshes.push(cm); pl.cloudMesh = cm;
         }
         if (pl.rings) {
@@ -1334,6 +1399,342 @@
           const rm = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: SIMPLE_VS, fragmentShader: RING_FS, side: THREE.DoubleSide, transparent: true, depthWrite: false }));
           rm.rotation.set(-Math.PI / 2 + (pl.tilt || 0), 0, 0.3);
           sysScene.add(rm); pl.meshes.push(rm); pl.ringMesh = rm;
+        }
+      }
+
+      // Earth Ringworld: an open cylinder, with the landscape on the INSIDE
+      // wall. Its axial width and its radial hull thickness are independent.
+      // It uses kilometers, just like the planets, so you can fly up to it.
+      const RINGWORLD = {
+        name: "Earth Ringworld", R: 6200, width: 1250, hull: 90,
+        // Further along the Saturn-to-Titan line so the ring is visible
+        // behind Titan when approached from the Saturn side.
+        offset: TITAN_ORBIT_DIR.clone().multiplyScalar(12000),
+        q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), TITAN_ORBIT_DIR.clone().negate().add(new THREE.Vector3(0, 0.36, 0)).normalize()),
+        model: null, ground: null, rows: 96, segments: 2048,
+      };
+      RINGWORLD.inv = RINGWORLD.q.clone().invert();
+      const ringApproach = new THREE.Vector3(0.78, 0.18, 0.82).normalize().applyQuaternion(RINGWORLD.q);
+      // Use Titan itself as the local origin for the ring. Rendering, picking,
+      // and ground collision all share this anchor instead of independently
+      // calculating the ring from a huge Sun-relative position.
+      function ringTitanCenter(out) {
+        if (SYS.star.id === "sun") {
+          const titan = SYS.planets.find(p => p.name === "Titan");
+          if (titan) return out.copy(titan.pos);
+        }
+        return out.copy(SUN_GAL).sub(SYS.star.gal).multiplyScalar(LY).add(TITAN_POSITION);
+      }
+      function ringCenter(out) {
+        return ringTitanCenter(out).add(RINGWORLD.offset);
+      }
+      function ringLocalOf(position, out) {
+        return ringTitanCenter(out).sub(position).add(RINGWORLD.offset).negate().applyQuaternion(RINGWORLD.inv);
+      }
+      function ringStrip(n, rows, sample, inward) {
+        const count = (n + 1) * (rows + 1), p = new Float32Array(count * 3), uv = new Float32Array(count * 2), idx = [];
+        for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+          const u = i / n, v = j / rows, a = u * Math.PI * 2, k = j * (n + 1) + i;
+          const [r, z, tu, tv] = sample(u, v);
+          p.set([r * Math.cos(a), r * Math.sin(a), z], k * 3); uv.set([tu, tv], k * 2);
+          if (i < n && j < rows) {
+            const b = k + 1, c = k + n + 1, d = c + 1;
+            if (inward) idx.push(k, d, b, k, c, d); else idx.push(k, b, d, k, d, c);
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals(); return g;
+      }
+      function ringAngle(u) { return u * Math.PI * 2; }
+      function ringMapUV(u, v) { return [u, v]; }
+      // A new, continuous world made from noise on a cylinder. Because the
+      // noise is sampled in 3D around the circle, each region is different
+      // and the beginning and end of the ring meet without a visible seam.
+      function ringTerrainHeight(u, v, full) {
+        const a = ringAngle(u), x = RINGWORLD.R * Math.cos(a), y = RINGWORLD.R * Math.sin(a), z = (v - 0.5) * RINGWORLD.width;
+        const px = x * 0.00115 + 17.2, py = y * 0.00115 - 9.3, pz = z * 0.00165 + 26.1;
+        const wx = px + 0.55 * noise3(px * 1.7 + 3, py * 1.7, pz * 1.7), wy = py + 0.55 * noise3(px * 1.7, py * 1.7 + 8, pz * 1.7);
+        const land = 0.77 * fbm(wx, wy, pz, 4) + 0.25 * fbm(px * 4.0, py * 4.0, pz * 4.0, 3) + 0.105;
+        if (land < 0) return Math.max(-6.5, land * 9.0);
+        const ridge = Math.pow(ridged(x * 0.0055 + 12, y * 0.0055, z * 0.0055, 5), 2.1);
+        let h = 0.035 + land * 1.18 + ridge * 5.8 * smooth(0.10, 0.55, land);
+        h += 0.10 * fbm(x * 0.045, y * 0.045, z * 0.045, 3) * smooth(0, 0.12, land);
+        if (full) h += 0.026 * fbm(x * 0.34, y * 0.34, z * 0.34, 4) * smooth(0, 0.12, land);
+        return Math.max(0.002, h);
+      }
+      function ringTerrainColor(u, v, h, slope, out, full) {
+        const a = ringAngle(u), x = RINGWORLD.R * Math.cos(a), y = RINGWORLD.R * Math.sin(a), z = (v - 0.5) * RINGWORLD.width;
+        const climate = noise3(x * 0.00135 + 2, y * 0.00135 + 13, z * 0.0015);
+        const latitude = clamp(15 + Math.abs(v - 0.5) * 55 + climate * 17, 0, 75);
+        const dry = smooth(0.14, 0.62, fbm(x * 0.002 + 25, y * 0.002, z * 0.002, 3)) * (latitude < 49 ? 1 : 0.15);
+        let nv = clamp(0.5 + 0.44 * noise3(x * 0.034, y * 0.034, z * 0.034), 0, 1);
+        if (full) nv = clamp(nv * 0.7 + (0.5 + 0.45 * noise3(x * 2.5, y * 2.5, z * 2.5)) * 0.3, 0, 1);
+        biome(h, latitude, dry, smooth(1.7, 4.5, h), 0, slope, nv, out);
+        if (h < 0) {
+          const shallows = smooth(-0.9, -0.05, h); out[0] = mix(out[0], 0.045, shallows * 0.45); out[1] = mix(out[1], 0.29, shallows * 0.45); out[2] = mix(out[2], 0.31, shallows * 0.45);
+        }
+      }
+      function makeRingTexture() {
+        const W = 3072, H = 128, data = new Uint8Array(W * H * 4), color = [0, 0, 0, 0];
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+          const u = (i + 0.5) / W, v = (j + 0.5) / H;
+          ringTerrainColor(u, v, ringTerrainHeight(u, v, false), 0, color, false);
+          const k = (j * W + i) * 4;
+          data[k] = clamp(color[0] * 255, 0, 255); data[k + 1] = clamp(color[1] * 255, 0, 255); data[k + 2] = clamp(color[2] * 255, 0, 255); data[k + 3] = 255;
+        }
+        return texFrom(data, W, H);
+      }
+      function buildRingworld() {
+        const r = RINGWORLD, R = r.R, W = r.width, edge = R + r.hull;
+        const group = new THREE.Group(); group.quaternion.copy(r.q); group.position.copy(r.offset); group.updateMatrix(); group.matrixAutoUpdate = false; group.visible = false;
+        // The texture and the mountains are generated from the same original
+        // geography, so the land seen from space matches the land below.
+        const tex = makeRingTexture(); tex.wrapS = THREE.RepeatWrapping;
+        tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
+        r.tex = tex;
+        const ground = ringStrip(r.segments, r.rows, (u, v) => {
+          const h = Math.max(0, ringTerrainHeight(u, v, false));
+          return [R - h, (v - 0.5) * W, u, v];
+        }, true);
+        r.ground = ground;
+        const normals = ground.attributes.normal, colors = new Float32Array(normals.count * 3);
+        for (let i = 0; i < normals.count; i++) {
+          const s = 0.58 + 0.42 * (0.5 + 0.5 * (normals.getX(i) * 0.8 + normals.getY(i) * 0.6));
+          colors.set([s, s, s], i * 3);
+        }
+        ground.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        // Replace a small portion of the distant mesh with detailed ground as
+        // the pilot gets close. It remains a part of the same cylindrical wall.
+        r.cut = new THREE.Vector4(0, 0, 0, 0);
+        const mapMat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
+        mapMat.onBeforeCompile = shader => {
+          shader.uniforms.uRingCut = { value: r.cut };
+          shader.fragmentShader = "uniform vec4 uRingCut;\n" + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `
+            float du = abs(fract(vMapUv.x - uRingCut.x + 0.5) - 0.5);
+            if (du < uRingCut.z && abs(vMapUv.y - uRingCut.y) < uRingCut.w) discard;
+            #include <map_fragment>
+            diffuseColor.a = 1.0;
+          `);
+        };
+        group.add(new THREE.Mesh(ground, mapMat));
+
+        // An original metal exterior with rectangular structural panels. The
+        // inner terrain stays visible from the opening on either axial side.
+        const hullTex = canvasTex(1024, 256, (ctx, w, h) => {
+          ctx.fillStyle = "#263d50"; ctx.fillRect(0, 0, w, h);
+          const rnd = mulberry(4819);
+          for (let i = 0; i < 16; i++) {
+            const x = i * w / 16, shade = 63 + Math.floor(rnd() * 35);
+            ctx.fillStyle = `rgb(${shade},${shade + 15},${shade + 24})`;
+            ctx.fillRect(x + 2, 16, w / 16 - 4, h - 32);
+            ctx.fillStyle = "#273849"; ctx.fillRect(x + 11, 46, 42, 164);
+            ctx.fillStyle = "#899dad"; ctx.fillRect(x + 13, 49, 38, 3);
+            ctx.fillStyle = "#b9e3ed"; ctx.fillRect(x + 23, 118, 18, 3);
+            ctx.fillStyle = "#b87d43"; ctx.fillRect(x + 27, 208, 10, 3);
+          }
+          ctx.fillStyle = "#a2b4c4"; ctx.fillRect(0, 7, w, 3); ctx.fillRect(0, h - 10, w, 3);
+        }, true);
+        const hull = ringStrip(768, 1, (u, v) => [edge, (v - 0.5) * W, u * 8, v], false);
+        group.add(new THREE.Mesh(hull, new THREE.MeshBasicMaterial({ map: hullTex })));
+        const capMat = new THREE.MeshBasicMaterial({ color: 0x43566a, side: THREE.DoubleSide });
+        const rimMat = new THREE.MeshBasicMaterial({ color: 0xadc5d1 });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0x51bce6 });
+        for (const side of [-1, 1]) {
+          const cap = new THREE.Mesh(new THREE.RingGeometry(R - 11, edge, 768), capMat); cap.position.z = side * W / 2; group.add(cap);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(edge - 3, 12, 6, 768), rimMat); rim.position.z = side * W / 2; group.add(rim);
+          const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 9, 3, 6, 768), lightMat); rail.position.z = side * (W / 2 - 3); group.add(rail);
+        }
+        r.model = group; r.anchor = new THREE.Group(); r.anchor.add(group); sysScene.add(r.anchor);
+        const skyMat = new THREE.ShaderMaterial({
+          uniforms: { uUp: { value: new THREE.Vector3() }, uFade: { value: 0 } },
+          vertexShader: `varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+          fragmentShader: `uniform vec3 uUp; uniform float uFade; varying vec3 vDir;
+            void main(){ float h=max(0.0,dot(normalize(vDir),uUp));
+              vec3 c=mix(vec3(0.69,0.82,0.94),vec3(0.22,0.49,0.82),pow(h,0.46));
+              gl_FragColor=vec4(c,uFade);
+              #include <colorspace_fragment>
+            }`,
+          side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
+        });
+        r.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMat);
+        r.sky.visible = false; r.sky.renderOrder = 1000; r.sky.frustumCulled = false; skyScene.add(r.sky);
+      }
+      function updateRingworld() {
+        const anchor = ringTitanCenter(new THREE.Vector3()).sub(eye);
+        const near = anchor.clone().add(RINGWORLD.offset).length() < RINGWORLD.R * 1000;
+        if (near && ready && !RINGWORLD.model) buildRingworld();
+        if (RINGWORLD.model) {
+          const r = RINGWORLD; r.model.visible = near; r.anchor.visible = near;
+          if (near) r.anchor.position.copy(anchor);
+          r.sky.visible = near && ringAltitude < 30;
+          if (r.sky.visible) {
+            const local = ringLocalOf(eye, new THREE.Vector3());
+            r.sky.material.uniforms.uUp.value.set(-local.x, -local.y, 0).normalize().applyQuaternion(r.q);
+            r.sky.material.uniforms.uFade.value = 0.96 * (1 - smooth(0.4, 30, ringAltitude));
+          }
+        }
+      }
+      const ringRay = new THREE.Ray(), ringA = new THREE.Vector3(), ringB = new THREE.Vector3(), ringC = new THREE.Vector3(), ringD = new THREE.Vector3(), ringHit = new THREE.Vector3();
+      const ringBefore = new THREE.Vector3(), ringAfter = new THREE.Vector3(), ringNormal = new THREE.Vector3(), ringWorld = new THREE.Vector3();
+      let ringAltitude = Infinity;
+      function ringBaseGroundRadius(local) {
+        // Intersect the exact two terrain triangles under this position. The
+        // landing boundary therefore matches the rendered Earth terrain.
+        const r = RINGWORLD, n = r.segments, rows = r.rows;
+        const a = (Math.atan2(local.y, local.x) + Math.PI * 2) % (Math.PI * 2);
+        const i = Math.min(n - 1, Math.floor(a / (Math.PI * 2) * n));
+        const j = clamp(Math.floor((local.z / r.width + 0.5) * rows), 0, rows - 1);
+        return ringTriangleRadius(r.ground, n, i, j, a, local.z);
+      }
+      function ringTriangleRadius(geometry, n, i, j, a, z) {
+        const k = j * (n + 1) + i, p = geometry.attributes.position;
+        ringA.fromBufferAttribute(p, k); ringB.fromBufferAttribute(p, k + 1);
+        ringC.fromBufferAttribute(p, k + n + 1); ringD.fromBufferAttribute(p, k + n + 2);
+        ringRay.origin.set(0, 0, z); ringRay.direction.set(Math.cos(a), Math.sin(a), 0);
+        if (ringRay.intersectTriangle(ringA, ringD, ringB, false, ringHit) || ringRay.intersectTriangle(ringA, ringC, ringD, false, ringHit)) return Math.hypot(ringHit.x, ringHit.y);
+        return RINGWORLD.R;
+      }
+      function ringUVOf(local) {
+        return [(Math.atan2(local.y, local.x) / (Math.PI * 2) + 1) % 1, local.z / RINGWORLD.width + 0.5];
+      }
+      function ringGridCell(values, value) {
+        let lo = 0, hi = values.length - 1;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (values[m] <= value) lo = m; else hi = m; }
+        return lo;
+      }
+      function ringGroundRadius(local) {
+        const [u, v] = ringUVOf(local), p = RINGWORLD.detail;
+        if (p) {
+          const unwrapped = u + Math.round(p.u - u);
+          if (unwrapped >= p.us[0] && unwrapped <= p.us[p.n] && v >= p.vs[0] && v <= p.vs[p.n]) {
+            return ringTriangleRadius(p.mesh.geometry, p.n, ringGridCell(p.us, unwrapped), ringGridCell(p.vs, v), ringAngle(unwrapped), local.z);
+          }
+        }
+        return ringBaseGroundRadius(local);
+      }
+      function clearRingDetail() {
+        const r = RINGWORLD;
+        if (r.detail) { r.model.remove(r.detail.mesh); r.detail.mesh.geometry.dispose(); r.detail = null; }
+        if (r.cut) r.cut.set(0, 0, 0, 0);
+      }
+      function ringDetailMaterial() {
+        const r = RINGWORLD;
+        return new THREE.ShaderMaterial({
+          uniforms: { uTex: { value: r.tex } },
+          vertexShader: `
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            attribute vec3 landColor; attribute vec2 detailCoord; attribute vec3 detailInfo;
+            varying vec2 vUv, vDetailCoord; varying vec3 vColor, vInfo; varying float vDistance;
+            void main(){
+              vUv=uv; vDetailCoord=detailCoord; vColor=landColor; vInfo=detailInfo;
+              vec4 mv=modelViewMatrix*vec4(position,1.0); vDistance=length(mv.xyz); gl_Position=projectionMatrix*mv;
+              #include <logdepthbuf_vertex>
+            }`,
+          fragmentShader: `
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            ${NOISE_GLSL}
+            uniform sampler2D uTex; varying vec2 vUv, vDetailCoord; varying vec3 vColor, vInfo; varying float vDistance;
+            void main(){
+              #include <logdepthbuf_fragment>
+              vec3 col=mix(texture2D(uTex,vUv).rgb*vInfo.z,vColor,vInfo.x);
+              // Fine grass, soil and rock variation appears as you descend.
+              float near=1.0-smoothstep(0.3,8.0,vDistance);
+              float grain=snoise(vec3(vDetailCoord*170.0,4.0))*0.14+snoise(vec3(vDetailCoord*1400.0,11.0))*0.08;
+              col*=1.0+grain*near*vInfo.y*vInfo.x;
+              gl_FragColor=vec4(col,1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }`,
+        });
+      }
+      function buildRingDetail(u, v) {
+        const r = RINGWORLD, n = 128, halfU = 55 / (Math.PI * 2 * r.R), halfV = 55 / r.width;
+        const u0 = u - halfU, u1 = u + halfU, v0 = Math.max(0, v - halfV), v1 = Math.min(1, v + halfV);
+        const midV = (v0 + v1) / 2, us = new Float64Array(n + 1), vs = new Float64Array(n + 1);
+        // Concentrate vertices near the pilot: meter-scale detail in the
+        // center, gradually larger triangles farther away.
+        const spacing = t => 0.025 * t + 0.975 * t * t * t;
+        for (let i = 0; i <= n; i++) {
+          const t = spacing(i / n * 2 - 1); us[i] = u + halfU * t; vs[i] = midV + (v1 - v0) / 2 * t;
+        }
+        const count = (n + 1) ** 2, pos = new Float32Array(count * 3), uv = new Float32Array(count * 2), terrain = new Float32Array(count * 3), info = new Float32Array(count * 3), coords = new Float32Array(count * 2), idx = [];
+        const heights = new Float32Array(count), raw = new Float32Array(count), query = new THREE.Vector3(), color = [0, 0, 0, 0];
+        for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+          const U = us[i], V = vs[j], a = ringAngle(U), cs = Math.cos(a), sn = Math.sin(a), z = (V - 0.5) * r.width, k = j * (n + 1) + i;
+          const h = ringTerrainHeight(U, V, true), coast = smooth(0, 0.16, h);
+          const x = r.R * cs, y = r.R * sn;
+          // Original mountains and coastlines, with local rolling hills and
+          // smaller rocky ridges in physical kilometers.
+          const relief = coast * (0.29 * fbm(x * 0.12, y * 0.12, z * 0.12, 4) + 0.065 * fbm(x * 0.7, y * 0.7, z * 0.7, 4) + 0.009 * noise3(x * 7, y * 7, z * 7));
+          const detailedRadius = r.R - Math.max(0, h + relief);
+          const border = Math.min((U - u0) / (u1 - u0), (u1 - U) / (u1 - u0), (V - v0) / (v1 - v0), (v1 - V) / (v1 - v0));
+          const weight = smooth(0, 0.13, border);
+          const radius = weight < 1 ? mix(ringBaseGroundRadius(query.set(x, y, z)), detailedRadius, weight) : detailedRadius;
+          pos.set([radius * cs, radius * sn, z], k * 3); uv.set(ringMapUV(U, V), k * 2);
+          coords.set([(U - u) * Math.PI * 2 * r.R, z - (midV - 0.5) * r.width], k * 2);
+          raw[k] = h; heights[k] = h < 0 ? h : Math.max(0.001, h + relief);
+          info.set([weight, h > 0 ? 1 : 0, 0.58 + 0.42 * (0.5 - 0.5 * (cs * 0.8 + sn * 0.6))], k * 3);
+          if (i < n && j < n) { const b = k + 1, c = k + n + 1; idx.push(k, c + 1, b, k, c, c + 1); }
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+        const normals = geo.attributes.normal;
+        for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+          const k = j * (n + 1) + i, a = ringAngle(us[i]), nx = normals.getX(k), ny = normals.getY(k), nz = normals.getZ(k);
+          const cs = Math.cos(a), sn = Math.sin(a), slope = Math.max(0, 1 + nx * cs + ny * sn) * 6;
+          ringTerrainColor(us[i], vs[j], heights[k], raw[k] < 0 ? 0 : slope, color, true);
+          const shade = info[k * 3 + 2] * clamp(0.95 + (nx * -sn + ny * cs) * 0.48 + nz * 0.28, 0.52, 1.34);
+          terrain.set([color[0] * shade, color[1] * shade, color[2] * shade], k * 3);
+        }
+        geo.setAttribute("landColor", new THREE.BufferAttribute(terrain, 3)); geo.setAttribute("detailCoord", new THREE.BufferAttribute(coords, 2)); geo.setAttribute("detailInfo", new THREE.BufferAttribute(info, 3));
+        clearRingDetail(); r.detailMat = r.detailMat || ringDetailMaterial();
+        const mesh = new THREE.Mesh(geo, r.detailMat); r.model.add(mesh); r.detail = { mesh, u, v, n, us, vs };
+        r.cut.set(u, midV, halfU * 0.998, (v1 - v0) * 0.5 * 0.998);
+      }
+      function updateRingDetail(local) {
+        const r = RINGWORLD, radius = Math.hypot(local.x, local.y);
+        if (!r.ground) return;
+        if (radius < r.R - 120 || radius > r.R + 5 || Math.abs(local.z) > r.width / 2 || cam.vel.length() > 45) { clearRingDetail(); return; }
+        const [u, v] = ringUVOf(local), p = r.detail;
+        const distance = p ? Math.hypot((u - p.u - Math.round(u - p.u)) * Math.PI * 2 * r.R, (v - p.v) * r.width) : Infinity;
+        if (distance > 6) buildRingDetail(u, v);
+      }
+      function constrainRingworld(clearance, dt) {
+        const r = RINGWORLD; ringAltitude = Infinity;
+        if (!r.ground || autopilot || (mode !== "camera" && mode !== "ship")) return;
+        ringLocalOf(cam.p, ringAfter);
+        updateRingDetail(ringAfter);
+        if (Math.abs(ringAfter.z) > r.width / 2 || ringBefore.length() > r.R * 2) return;
+        const radius = Math.hypot(ringAfter.x, ringAfter.y); if (radius < r.R * 0.6) return;
+        const ground = ringGroundRadius(ringAfter), prevRadius = Math.hypot(ringBefore.x, ringBefore.y);
+        const fromInside = prevRadius < r.R + r.hull * 0.5;
+        if (fromInside) {
+          // Down is outward; move the pilot toward the hollow center on contact.
+          ringNormal.set(-ringAfter.x / radius, -ringAfter.y / radius, 0).applyQuaternion(r.q);
+          ringAltitude = Math.max(0, ground - radius);
+          if (radius > ground - clearance) {
+            const scale = (ground - clearance) / radius; ringAfter.x *= scale; ringAfter.y *= scale;
+            cam.p.copy(ringCenter(ringWorld)).add(ringAfter.applyQuaternion(r.q));
+            const v = cam.vel.dot(ringNormal); if (v < 0) cam.vel.addScaledVector(ringNormal, -v);
+            ringAltitude = clearance;
+          }
+          if (ringAltitude < 90) {
+            const strength = (1 - smooth(2, 90, ringAltitude)) * (1 - Math.exp(-dt * 2.5));
+            _f.set(0, 0, -1).applyQuaternion(cam.q); _u.set(0, 1, 0).applyQuaternion(cam.q);
+            const up = ringNormal.clone().addScaledVector(_f, -ringNormal.dot(_f));
+            if (up.lengthSq() > 1e-8) {
+              up.normalize(); const angle = Math.atan2(_f.dot(_r.copy(_u).cross(up)), _u.dot(up));
+              cam.q.premultiply(_q.setFromAxisAngle(_f, angle * strength)).normalize();
+            }
+          }
+        } else if (radius < r.R + r.hull + clearance && radius > ground) {
+          ringNormal.set(ringAfter.x / radius, ringAfter.y / radius, 0).applyQuaternion(r.q);
+          const scale = (r.R + r.hull + clearance) / radius; ringAfter.x *= scale; ringAfter.y *= scale;
+          cam.p.copy(ringCenter(ringWorld)).add(ringAfter.applyQuaternion(r.q));
+          const v = cam.vel.dot(ringNormal); if (v < 0) cam.vel.addScaledVector(ringNormal, -v);
         }
       }
 
@@ -2066,6 +2467,8 @@
       const camGal = new THREE.Vector3();
       let mode = "camera", setSpeed = 1000, autopilot = null, selected = null, shipQ = new THREE.Quaternion();
       let ready = false, playing = false, time = 0, lastT = 0, earthTexDone = false;
+      let timeScale = 1, realTime = 0;
+      let collisionStartTime = null, collisionToastShown = false, collisionFollow = false, collisionStage = "", collisionProgress = 0;
       const eye = new THREE.Vector3();
       function galOf(out) { return out.copy(SYS.star.gal).addScaledVector(cam.p, 1 / LY); }
 
@@ -2073,6 +2476,30 @@
       const keys = {};
       const toastEl = document.getElementById("toast"); let toastT = 0;
       function toast(s, t = 2.2) { toastEl.textContent = s; toastEl.classList.add("show"); toastT = t; }
+      function returnToMenu() {
+        if (!playing) return;
+        playing = false; autopilot = null; cam.vel.set(0, 0, 0); selected = null; mode = "camera";
+        collisionStartTime = null; collisionToastShown = false; collisionFollow = false;
+        for (const k in keys) keys[k] = false;
+        for (const k in held) held[k] = false;
+        drag = pivotDrag = null; look.x = look.y = pivotIn.x = pivotIn.y = 0;
+        orbit.on = false; orbit.yaw = orbit.pitch = 0;
+        stick.id = null; stick.x = stick.y = 0; knob.style.transform = "";
+        qEl.value = ""; qEl.blur(); resEl.classList.add("hidden"); coreSlider.blur();
+        timeSlider.blur();
+        toastT = 0; toastEl.classList.remove("show");
+        document.getElementById("hud").classList.add("hidden");
+        document.getElementById("touch").classList.add("hidden");
+        menuEl.classList.remove("hidden", "scn"); scnPanel.classList.add("hidden");
+      }
+      function handleEscape() {
+        if (!playing) {
+          if (menuEl.classList.contains("scn")) { menuEl.classList.remove("scn"); scnPanel.classList.add("hidden"); }
+          return;
+        }
+        if (selected) { selected = null; toast("Deselected", 0.8); }
+        else returnToMenu();
+      }
       function action(a) {
         if (!playing) return;
         if ((mode === "walk" || mode === "eva") && (a === "go" || a === "home" || a === "galaxy" || a === "mode")) { toast(mode === "walk" ? "Walk to the pilot seat and press X to fly 🚀" : "Go back inside the ship first 👨‍🚀", 2); return; }
@@ -2122,13 +2549,16 @@
       }
       addEventListener("keydown", (e) => {
         if (e.target === qEl) return;
+        if (e.code === "Escape") {
+          e.preventDefault(); if (!e.repeat) handleEscape();
+          return;
+        }
         if (e.code === "Slash" && playing) { e.preventDefault(); qEl.focus(); return; }
         keys[e.code] = true;
         if (e.repeat) return;
         if (e.code === "KeyG") action("go"); if (e.code === "KeyH") action("home"); if (e.code === "KeyV") action("mode"); if (e.code === "KeyX") action("x"); if (e.code === "KeyB") action("nextShip");
         if (e.code === "KeyM") action("galaxy"); if (e.code === "Equal" || e.code === "NumpadAdd") action("faster"); if (e.code === "Minus" || e.code === "NumpadSubtract") action("slower");
         if (e.code === "Space") action("stop");
-        if (e.code === "Escape" && playing && selected) { selected = null; toast("Deselected", 0.8); }
       });
       addEventListener("keyup", (e) => { keys[e.code] = false; });
       addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -2253,6 +2683,12 @@
           const d = Math.hypot(sp.x - sx, sp.y - sy) - Math.max(rad, 0) * 0.9;
           if (d < bd) { bd = d; best = { kind: "planet", star: SYS.star, name: pl.name }; }
         }
+        if (RINGWORLD.model && RINGWORLD.model.visible) {
+          const rel = ringCenter(new THREE.Vector3()).sub(eye), dist = rel.length();
+          const rp = (RINGWORLD.R + RINGWORLD.hull) / dist * innerHeight / 2 / Math.tan(FOV / 2 / DEG);
+          const front = best ? SYS.planets.find(p => p.name === best.name) : null;
+          if ((!front || dist < front.pos.distanceTo(eye)) && project(rel, sp) && Math.hypot(sp.x - sx, sp.y - sy) < Math.max(rp, rad)) { selected = { kind: "ringworld", name: RINGWORLD.name }; return; }
+        }
         if (!best) {
           bd = 16;
           const g = galOf(new THREE.Vector3());
@@ -2282,6 +2718,7 @@
       }
 
       function resolveTarget(t) { // where is the target, measured from the current system's star (km)
+        if (t.kind === "ringworld") return { c: ringCenter(new THREE.Vector3()), R: RINGWORLD.R + RINGWORLD.hull, stop: RINGWORLD.R * 3.15, ringDir: ringApproach };
         if (t.kind === "bh") return { c: BH_GAL.clone().sub(SYS.star.gal).multiplyScalar(LY), R: BH_RS, stop: BH_RS * 32, bh: true };
         if (t.kind === "andromeda") return { c: ANDROMEDA.gal.clone().sub(SYS.star.gal).multiplyScalar(LY), R: ANDROMEDA.R * LY, stop: ANDROMEDA.R * LY * 1.6 };
         if (t.kind === "nebula") return { c: t.neb.gal.clone().sub(SYS.star.gal).multiplyScalar(LY), R: t.neb.R * LY, stop: t.neb.R * LY * 2.4 };
@@ -2294,12 +2731,14 @@
         }
         const pls = t.star.id === SYS.star.id ? SYS.planets : genPlanets(t.star);
         const pl = pls.find((p) => p.name === t.name);
+        if (t.star.id === "sun" && pl.name === "Titan") return { c: base.add(pl.pos), R: pl.R, stop: 20000, pl: pls === SYS.planets ? pl : null, ringDir: TITAN_ORBIT_DIR.clone().negate() };
         return { c: base.add(pl.pos), R: pl.R, stop: pl.R * 3.4, pl: pls === SYS.planets ? pl : null, sunDir: pl.pos.clone().negate().normalize() };
       }
       function startAutopilot(t) {
         const r = resolveTarget(t);
         const toCam = cam.p.clone().sub(r.c).normalize();
         let dir = toCam;
+        if (r.ringDir) dir = r.ringDir.clone();
         if (r.up) { const side = new THREE.Vector3(0, 1, 0).cross(r.up).normalize(); dir = r.up.clone().addScaledVector(side, 0.9).normalize(); }
         if (r.sunDir) dir = r.sunDir.clone().multiplyScalar(1).addScaledVector(toCam, 0.9).normalize();
         if (r.bh) { dir = new THREE.Vector3(toCam.x, 0, toCam.z).normalize(); dir.y = 0.2; dir.normalize(); } // arrive a bit above the glowing disk
@@ -2359,10 +2798,49 @@
       }
       coreSlider.addEventListener("input", () => { if (coreSlider.value !== "") setCore(+coreSlider.value, true); });
       coreSlider.addEventListener("change", () => setCore(coreSlider.value === "" ? 100 : +coreSlider.value));
-      coreSlider.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" || e.key === "Escape") coreSlider.blur(); });
+      coreSlider.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") coreSlider.blur(); if (e.key === "Escape") { e.preventDefault(); coreSlider.blur(); if (!e.repeat) handleEscape(); } });
       coreSlider.addEventListener("focus", () => { for (const k in keys) keys[k] = false; });
       coreSlider.addEventListener("pointerdown", (e) => e.stopPropagation());
       try { const v = localStorage.getItem("starExplorerCore"); if (v !== null) setCore(+v); } catch (e) {}
+
+      // ---------- simulation clock dial ----------
+      const timeRates = [0, 0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
+      const timeSlider = document.getElementById("timeSlider"), timeVal = document.getElementById("timeVal"), timeNeedle = document.getElementById("timeNeedle"), timeDial = document.getElementById("timeDial"), timePause = document.getElementById("timePause"), timeReset = document.getElementById("timeReset");
+      let timeIndex = 4, lastTimeIndex = 4, timePointer = null;
+      const dialAngle = i => -135 + i / (timeRates.length - 1) * 270;
+      for (let i = 0; i < timeRates.length; i++) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line"), a = dialAngle(i) / DEG;
+        const len = i === 0 || i === 4 || i === 10 ? 8 : 5;
+        line.setAttribute("x1", 60 + Math.sin(a) * (43 - len)); line.setAttribute("y1", 60 - Math.cos(a) * (43 - len));
+        line.setAttribute("x2", 60 + Math.sin(a) * 44); line.setAttribute("y2", 60 - Math.cos(a) * 44);
+        document.getElementById("timeTicks").appendChild(line);
+      }
+      function setTimeIndex(index) {
+        timeIndex = clamp(Math.round(index), 0, timeRates.length - 1);
+        timeScale = timeRates[timeIndex]; if (timeIndex > 0) lastTimeIndex = timeIndex;
+        timeSlider.value = timeIndex; timeNeedle.setAttribute("transform", `rotate(${dialAngle(timeIndex)} 60 60)`);
+        timeVal.textContent = timeScale === 0 ? "Paused" : timeScale + "×";
+        timeSlider.setAttribute("aria-valuetext", timeScale === 0 ? "Paused" : timeScale + " times normal speed");
+        timePause.textContent = timeScale === 0 ? "Resume" : "Pause"; timePause.classList.toggle("paused", timeScale === 0);
+      }
+      function readTimeDial(e) {
+        const box = timeDial.getBoundingClientRect(), dx = (e.clientX - box.left) / box.width * 120 - 60, dy = (e.clientY - box.top) / box.height * 104 - 60;
+        if (Math.hypot(dx, dy) < 5) return;
+        const angle = clamp(Math.atan2(dx, -dy) * DEG, -135, 135);
+        setTimeIndex((angle + 135) / 270 * (timeRates.length - 1));
+      }
+      timeDial.addEventListener("pointerdown", e => { e.preventDefault(); timePointer = e.pointerId; timeDial.setPointerCapture(e.pointerId); for (const k in keys) keys[k] = false; readTimeDial(e); });
+      timeDial.addEventListener("pointermove", e => { if (e.pointerId === timePointer) readTimeDial(e); });
+      timeDial.addEventListener("lostpointercapture", () => { timePointer = null; });
+      timeSlider.addEventListener("input", () => setTimeIndex(+timeSlider.value));
+      timeSlider.addEventListener("pointerup", () => timeSlider.blur());
+      timePause.addEventListener("click", () => { setTimeIndex(timeScale === 0 ? lastTimeIndex : 0); timePause.blur(); });
+      timeReset.addEventListener("click", () => { setTimeIndex(4); timeReset.blur(); });
+      for (const el of [timeSlider, timePause, timeReset]) {
+        el.addEventListener("focus", () => { for (const k in keys) keys[k] = false; });
+        el.addEventListener("keydown", e => { e.stopPropagation(); if (e.code === "Escape") { e.preventDefault(); el.blur(); if (!e.repeat) handleEscape(); } });
+      }
+      setTimeIndex(4);
 
       // ---------- the search bar ----------
       const qEl = document.getElementById("q"), resEl = document.getElementById("results");
@@ -2383,6 +2861,7 @@
         if ("sun".startsWith(q)) out.push({ score: 0, t: { kind: "star", star: SUN }, label: "Sun", sub: "our star" });
         if (BH_NAME.toLowerCase().startsWith(q) || "black hole".startsWith(q) || q.startsWith("black")) out.push({ score: 0, t: { kind: "bh", name: BH_NAME }, label: BH_NAME, sub: "giant black hole in the middle of the galaxy" });
         if ("andromeda galaxy".includes(q) || (q.length >= 3 && "galaxy".startsWith(q))) out.push({ score: 0, t: { kind: "andromeda", name: ANDROMEDA.name }, label: ANDROMEDA.name, sub: "galaxy · " + fmtDist(ANDROMEDA.gal.distanceTo(camGal) * LY) });
+        if (RINGWORLD.name.toLowerCase().includes(q) || "halo".includes(q)) out.push({ score: 0, t: { kind: "ringworld", name: RINGWORLD.name }, label: RINGWORLD.name, sub: "artificial ring world · " + fmtDist(ringCenter(new THREE.Vector3()).distanceTo(cam.p)) });
         for (const nb of NEBULAS) { const n = nb.name.toLowerCase();
           if (n.includes(q) || (q.length >= 3 && "nebula".startsWith(q))) out.push({ score: n.startsWith(q) ? 0.1 : 0.6, t: { kind: "nebula", name: nb.name, neb: nb }, label: nb.name, sub: "nebula · " + fmtDist(nb.gal.distanceTo(camGal) * LY) }); }
         // nearby stars and their planets
@@ -2418,7 +2897,7 @@
       qEl.addEventListener("keydown", (e) => {
         e.stopPropagation();
         if (e.key === "Enter") chooseResult(resOn);
-        else if (e.key === "Escape") { qEl.value = ""; resEl.classList.add("hidden"); qEl.blur(); }
+        else if (e.key === "Escape") { e.preventDefault(); qEl.value = ""; resEl.classList.add("hidden"); qEl.blur(); if (!e.repeat) handleEscape(); }
         else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault(); if (!results.length) return;
           resOn = (resOn + (e.key === "ArrowDown" ? 1 : results.length - 1)) % results.length;
@@ -2591,8 +3070,127 @@
         ANDROMEDA.pts.scale.setScalar(1.6);
         ANDROMEDA.pts.rotation.set(1.35, 0.6, 0.2);
       }
+      const gravQ = new THREE.Quaternion();
+      function enableGalaxyGravity(points, separateMaterial = false) {
+        if (separateMaterial) {
+          // The two galaxies need independent tidal directions and strengths.
+          // Share only the camera and simulation clock uniforms.
+          points.material = galMat.clone();
+          for (const key of ["uH", "uDay", "uCore", "uTime"]) points.material.uniforms[key] = galMat.uniforms[key];
+        }
+        points.userData.gravDir = new THREE.Vector3(1, 0, 0);
+        points.userData.trailDir = new THREE.Vector3(0, 0, 1);
+        points.userData.gravStrength = 0;
+        points.userData.trailStrength = 0;
+        points.userData.mergeAmount = 0;
+        points.userData.burst = 0;
+        points.onBeforeRender = () => {
+          const u = points.material.uniforms;
+          u.uTide.value = points.userData.gravStrength;
+          u.uTrail.value = points.userData.trailStrength;
+          u.uMerge.value = points.userData.mergeAmount;
+          u.uBurst.value = points.userData.burst;
+          points.getWorldQuaternion(gravQ).invert();
+          u.uTideDir.value.copy(points.userData.gravDir).applyQuaternion(gravQ);
+          u.uTrailDir.value.copy(points.userData.trailDir).applyQuaternion(gravQ);
+          points.material.uniformsNeedUpdate = true;
+        };
+      }
+      enableGalaxyGravity(galaxyPts);
+      enableGalaxyGravity(ANDROMEDA.pts, true);
+      // A compressed, gravity-inspired timeline: first encounter, a wide
+      // swing apart, a second pass, and finally the two cores spiral together.
+      const COLLISION_DURATION = 90;
+      const collisionAxis = ANDROMEDA.gal.clone(); collisionAxis.y = 0; collisionAxis.normalize();
+      const collisionSide = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), collisionAxis).normalize();
+      const collisionCameraDir = new THREE.Vector3(0, 1, 0).addScaledVector(collisionSide, 0.46).addScaledVector(collisionAxis, -0.18).normalize();
+      const collisionDistances = [[0, 310000], [0.15, 170000], [0.30, 23000], [0.46, 125000], [0.59, 65000], [0.68, 16000], [0.77, 50000], [0.88, 11000], [0.96, 0], [1, 0]];
+      // Stars and glowing knots in the curved bridge between the two galaxies.
+      const collisionBridge = (() => {
+        const rnd = mulberry(91822), N = 14000, p = new Float32Array(N * 3), seed = new Float32Array(N);
+        for (let i = 0; i < N; i++) {
+          p[i * 3] = rnd(); p[i * 3 + 1] = (rnd() + rnd() + rnd() - 1.5); p[i * 3 + 2] = (rnd() + rnd() - 1);
+          seed[i] = rnd();
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("seed", new THREE.BufferAttribute(seed, 1));
+        const m = new THREE.ShaderMaterial({ uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uSide: { value: new THREE.Vector3(1, 0, 0) }, uStrength: { value: 0 }, uH: galMat.uniforms.uH },
+          vertexShader: `attribute float seed; uniform vec3 uA, uB, uSide; uniform float uStrength, uH; varying float vA, vSeed;
+            void main(){
+              float t=position.x, arc=sin(t*3.14159265), w=1600.0+5900.0*arc;
+              vec3 p=mix(uA,uB,t)+uSide*(arc*length(uB-uA)*0.20+position.y*w)+vec3(0.0,position.z*w*0.55,0.0);
+              vec4 mv=modelViewMatrix*vec4(p,1.0); float d=max(1.0,length(mv.xyz));
+              float s=(110.0+seed*180.0)/d*uH; gl_PointSize=clamp(s,1.6,4.0); gl_Position=projectionMatrix*mv;
+              vSeed=seed; vA=min(1.0,s*s/3.0)*uStrength*(0.4+arc*0.6);
+            }`,
+          fragmentShader: `varying float vA,vSeed; void main(){ vec2 q=gl_PointCoord*2.0-1.0; float r=dot(q,q); if(r>1.0)discard;
+            vec3 c=mix(vec3(0.43,0.65,1.0),vec3(1.0,0.38,0.70),step(0.75,vSeed)); gl_FragColor=vec4(c*vA*(1.0-r)*(1.0-r)*0.28,1.0); }`,
+          blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+        });
+        const o = new THREE.Points(g,m); o.frustumCulled=false; o.visible=false; skyScene.add(o); return o;
+      })();
+      function collisionDistance(p) {
+        for (let i = 1; i < collisionDistances.length; i++) {
+          const [t1, d1] = collisionDistances[i];
+          if (p <= t1) { const [t0, d0] = collisionDistances[i - 1]; return mix(d0, d1, smooth(t0, t1, p)); }
+        }
+        return 0;
+      }
+      function collisionState() {
+        const p = clamp((time - collisionStartTime) / COLLISION_DURATION, 0, 1), sep = collisionDistance(p);
+        const angle = 0.06 + 8.6 * Math.pow(p, 1.65), cs = Math.cos(angle), sn = Math.sin(angle);
+        const dir = collisionAxis.clone().multiplyScalar(cs).addScaledVector(collisionSide, sn);
+        dir.y = 0.13 * Math.sin(angle + 0.4); dir.normalize();
+        const tangent = collisionAxis.clone().multiplyScalar(-sn).addScaledVector(collisionSide, cs).normalize();
+        const encounter = 1 - smooth(22000, 155000, sep), merge = smooth(0.71, 0.985, p);
+        const tide = (0.22 * smooth(0.08, 0.25, p) + 0.78 * encounter) * (1 - merge);
+        const trail = (0.12 + 0.88 * smooth(0.13, 0.30, p)) * (1 - 0.87 * merge);
+        const burst = Math.max(1.15 * encounter * smooth(0.05, 0.25, p), 0.8 * smooth(0.65, 0.90, p)) * (1 - 0.45 * smooth(0.92, 1, p));
+        const milky = dir.clone().multiplyScalar(-sep * 0.57), andromeda = dir.clone().multiplyScalar(sep * 0.43);
+        return { p, sep, dir, tangent, milky, andromeda, tide, trail, merge, burst };
+      }
+      function followCollisionView() {
+        const s = collisionState(), tanHalf = Math.tan(FOV / 2 / DEG) * Math.min(1, innerWidth / innerHeight);
+        const distance = Math.max(207000, (s.sep * 0.58 + 85000) / Math.max(0.1, tanHalf * 0.83));
+        const position = collisionCameraDir.clone().multiplyScalar(distance);
+        cam.p.copy(position).sub(SYS.star.gal).multiplyScalar(LY);
+        cam.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(position, GALAXY_CORE, collisionSide));
+        cam.vel.set(0, 0, 0);
+      }
       function updateFarGalaxies(day) {
-        ANDROMEDA.pts.position.copy(ANDROMEDA.gal).sub(camGal);
+        let andromedaGal = ANDROMEDA.gal;
+        if (collisionStartTime !== null) {
+          const s = collisionState(); collisionProgress = s.p;
+          galaxyPts.position.copy(s.milky).sub(camGal); andromedaGal = s.andromeda;
+          const a = galaxyPts.userData, b = ANDROMEDA.pts.userData;
+          a.gravDir.copy(s.dir); b.gravDir.copy(s.dir).negate();
+          a.trailDir.copy(s.tangent); b.trailDir.copy(s.tangent).negate();
+          a.gravStrength = s.tide; b.gravStrength = s.tide * 0.85;
+          a.trailStrength = s.trail; b.trailStrength = s.trail * 0.88;
+          a.mergeAmount = b.mergeAmount = s.merge; a.burst = s.burst; b.burst = s.burst * 0.9;
+          const bridgeU = collisionBridge.material.uniforms;
+          bridgeU.uA.value.copy(s.milky).sub(camGal); bridgeU.uB.value.copy(s.andromeda).sub(camGal);
+          bridgeU.uSide.value.copy(s.tangent);
+          bridgeU.uStrength.value = clamp(s.trail * (1 - s.merge) * smooth(0.17, 0.30, s.p) * (1 - smooth(160000, 280000, s.sep)), 0, 1);
+          collisionBridge.visible = bridgeU.uStrength.value > 0.005;
+          galaxyPts.scale.setScalar(1 + 0.12 * s.tide + s.merge * 0.13);
+          ANDROMEDA.pts.scale.setScalar(1.6 + 0.10 * s.tide - 0.15 * s.merge);
+          galaxyPts.rotation.set(0.10 * s.tide, s.p * 0.30, 0.12 * s.tide);
+          ANDROMEDA.pts.rotation.set(1.35 - 0.7 * s.merge, 0.6 + s.p * 0.7, 0.2 + 0.26 * s.tide);
+          collisionStage = s.p < 0.18 ? "Approaching" : s.p < 0.34 ? "First close pass" : s.p < 0.56 ? "Tidal tails and starburst" : s.p < 0.73 ? "Second close pass" : s.p < 0.96 ? "Spiraling together" : "Merged galaxy";
+          if (s.p >= 1 && !collisionToastShown) {
+            collisionToastShown = true;
+            toast("🌌 The galaxies have merged into a new galaxy!", 5);
+          }
+        } else {
+          collisionBridge.visible = false;
+          galaxyPts.userData.gravStrength = ANDROMEDA.pts.userData.gravStrength = 0;
+          galaxyPts.userData.trailStrength = ANDROMEDA.pts.userData.trailStrength = 0;
+          galaxyPts.userData.mergeAmount = ANDROMEDA.pts.userData.mergeAmount = 0;
+          galaxyPts.userData.burst = ANDROMEDA.pts.userData.burst = 0;
+          galaxyPts.scale.set(1, 1, 1); galaxyPts.rotation.set(0, 0, 0);
+          ANDROMEDA.pts.scale.setScalar(1.6); ANDROMEDA.pts.rotation.set(1.35, 0.6, 0.2);
+        }
+        ANDROMEDA.pts.position.copy(andromedaGal).sub(camGal);
         const galR = Math.hypot(camGal.x, camGal.z);
         const out = Math.max((galR - 46000) / 14000, (Math.abs(camGal.y) - 2500) / 6000); // how far outside our galaxy we are
         const f = THREE.MathUtils.smoothstep(out, 0, 1) * (1 - day);
@@ -2639,6 +3237,13 @@
       }
       function start(scn) {
         if (!ready || playing) return;
+        collisionStartTime = null; collisionToastShown = false; collisionFollow = false; collisionStage = ""; collisionProgress = 0;
+        // Each new scenario begins with a clean flight state, even when the
+        // last visit ended aboard a ship or far beyond the galaxy.
+        if (SYS.star.id !== "sun") setSystem(SUN);
+        mode = "camera"; setSpeed = 1000; autopilot = null; selected = null; cam.vel.set(0, 0, 0);
+        evaSavedSpeed = null; curSpot = null;
+        cam.q.identity(); initPosition(); shipP.copy(cam.p);
         playing = true; document.getElementById("menu").classList.add("hidden"); document.getElementById("hud").classList.remove("hidden");
         if (isTouch) document.getElementById("touch").classList.remove("hidden");
         if (scn && scn.go) { scn.go(); toast(scn.hint, 5); }
@@ -2662,10 +3267,39 @@
         lookQuat(cam.p, r.c, cam.q);
         cam.vq = cam.q.clone(); shipQ.copy(cam.q); shipP.copy(cam.p); cam.vel.set(0, 0, 0); autopilot = null;
       }
+      function jumpRingSurface() {
+        const r = RINGWORLD;
+        if (!r.model) buildRingworld();
+        // Choose a green, gently mountainous area of the new world rather
+        // than coordinates from Earth's real-world map.
+        let u = 0.25, v = 0.5, best = -Infinity; const color = [0, 0, 0, 0];
+        for (let j = 2; j <= 8; j++) for (let i = 0; i < 96; i++) {
+          const U = (i + 0.5) / 96, V = j / 10, h = ringTerrainHeight(U, V, false);
+          if (h < 0.08 || h > 3.0) continue;
+          const ahead = ringTerrainHeight(U + 0.0008, V, false); if (ahead < 0) continue;
+          ringTerrainColor(U, V, h, 0, color, false);
+          const green = color[1] - Math.max(color[0], color[2]);
+          const score = green * 8 - Math.abs(h - 0.8) * 0.18 + Math.min(0.35, Math.abs(ahead - h)) * 0.4;
+          if (score > best) { best = score; u = U; v = V; }
+        }
+        buildRingDetail(u, v);
+        const a = ringAngle(u), local = new THREE.Vector3(r.R * Math.cos(a), r.R * Math.sin(a), (v - 0.5) * r.width);
+        const radius = ringGroundRadius(local) - 0.6;
+        local.x = Math.cos(a) * radius; local.y = Math.sin(a) * radius;
+        cam.p.copy(ringCenter(new THREE.Vector3())).add(local.applyQuaternion(r.q));
+        const up = new THREE.Vector3(-Math.cos(a), -Math.sin(a), 0).applyQuaternion(r.q);
+        const ahead = new THREE.Vector3(-Math.sin(a), Math.cos(a), 0.08).applyQuaternion(r.q).addScaledVector(up, -0.12).normalize();
+        cam.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), ahead, up));
+        cam.vq.copy(cam.q); shipQ.copy(cam.q); shipP.copy(cam.p); cam.vel.set(0, 0, 0); autopilot = null;
+        selected = { kind: "ringworld", name: r.name }; setSpeed = 0.08;
+      }
       const SCENARIOS = [
         { em: "🌍", name: "Home Sweet Home", about: "Float above Earth and look down at the clouds and cities.", hint: "This is home! Try H anytime to come back here 🌍" },
         { em: "🌙", name: "Moon Trip", about: "Start right next to the Moon. Can you land on it?", hint: "Fly down slowly with W and land on the Moon! 🌙", go: () => jumpTo({ kind: "planet", star: SUN, name: "Moon" }) },
         { em: "🪐", name: "Ring Rider", about: "Hang out next to Saturn and its giant rings.", hint: "Fly through Saturn's rings, but watch out! 🪐", go: () => jumpTo({ kind: "planet", star: SUN, name: "Saturn" }) },
+        { em: "🟠", name: "Titan and the Ringworld", about: "See Saturn's orange moon Titan with the ringworld behind it.", hint: "The Earth Ringworld is behind Titan!", go: () => { jumpTo({ kind: "planet", star: SUN, name: "Titan" }, TITAN_ORBIT_DIR.clone().negate()); setSpeed = 80; } },
+        { em: "🌎", name: "Earth Ringworld", about: "Visit a huge artificial ring with Earth-like terrain on its curved inner wall.", hint: "Drag to look, or middle-drag to orbit around the ringworld.", go: () => { jumpTo({ kind: "ringworld", name: RINGWORLD.name }, ringApproach); setSpeed = 300; } },
+        { em: "🏞️", name: "Ringworld Surface", about: "Fly over green valleys and mountains on the inside of the ring itself.", hint: "You're above the ring's real terrain! W A S D to fly; F to descend; G for the space view.", go: jumpRingSurface },
         { em: "🌫️", name: "Lost in a Nebula", about: "Wake up inside the glowing red Crimson Veil Nebula.", hint: "You're inside a nebula! Press H to find your way home 🌫️",
           go: () => { const nb = NEBULAS.find((n) => n.name === "Crimson Veil Nebula"); jumpGal(nb.gal.clone().add(new THREE.Vector3(nb.R * 0.3, nb.R * 0.1, nb.R * 0.35)), nb.gal); selected = { kind: "nebula", name: nb.name, neb: nb }; } },
         { em: "🕳️", name: "Black Hole Danger!", about: "Start near Sagittarius A*, the giant black hole in the middle of the galaxy.", hint: "Don't fall in! ...or do 😵 (it's at the middle of your screen)",
@@ -2673,6 +3307,12 @@
         { em: "🌌", name: "The Whole Galaxy", about: "See our whole galaxy from far above, with all its spiral arms.", hint: "This is our galaxy! Earth is in there somewhere 🌌",
           go: () => jumpGal(new THREE.Vector3(0, 70000, 45000), new THREE.Vector3(0, 0, 0)) },
         { em: "🌀", name: "Andromeda Adventure", about: "Visit our biggest neighbor galaxy, 2.5 million light-years away.", hint: "Welcome to Andromeda! Look around at all the galaxies 🌀", go: () => jumpTo({ kind: "andromeda", name: ANDROMEDA.name }) },
+        { em: "💥", name: "Galaxy Collision!", about: "See two close passes, huge tidal tails, bright starbursts and the final merger.", hint: "Watch the galaxies swing past each other! Use the time dial to speed up or slow down. 🌌",
+          go: () => {
+            collisionStartTime = time; collisionToastShown = false; collisionFollow = true; collisionProgress = 0;
+            selected = null; autopilot = null; followCollisionView();
+            cam.vq.copy(cam.q); shipQ.copy(cam.q); shipP.copy(cam.p);
+          } },
         { em: "💥", name: "The Colossus", about: "Float next to the GIANT nebula outside the galaxy.", hint: "The Colossus Nebula is 25,000 light-years wide! 💥",
           go: () => { const nb = NEBULAS.find((n) => n.name === "Colossus Nebula"); jumpTo({ kind: "nebula", name: nb.name, neb: nb }); } },
       ];
@@ -2729,7 +3369,8 @@
       const _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion();
       const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
       function frame(now) {
-        const dt = Math.min(0.1, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now; time += dt;
+        const dt = Math.min(0.1, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
+        const worldDt = dt * timeScale; time += worldDt; realTime += dt;
         if (playing && !window.__noDraw) { // keep it smooth: make the picture a bit less sharp if frames are slow
           fpsT += dt; fpsN++;
           if (fpsT > 1.2) {
@@ -2754,9 +3395,10 @@
           const plx = pad.lx * dt * 500, ply = pad.ly * dt * 500;
           if (padOrbit && (plx || ply) && routeOrbit(plx, ply)) padOrbitActive = true;
           else { look.x += plx; look.y += ply; if (padOrbitActive && !plx && !ply) { padOrbitActive = false; if (!touchOrbit) orbit.on = false; } }
-          if (pad.any) padSeenT = time;
+          if (pad.any) padSeenT = realTime;
         }
         const lookK = 0.0032;
+        const manualLook = Math.abs(look.x) + Math.abs(look.y) + Math.abs(roll) + Math.abs(pivotIn.x) + Math.abs(pivotIn.y) > 0.02;
         if (mode === "walk" && INT) {
           walker.yaw -= look.x * lookK; walker.pitch = clamp(walker.pitch - look.y * lookK, -1.4, 1.4);
           const run = keys.ShiftLeft || keys.ShiftRight || held.boost || pad.boost, v = run ? 5 : 1.7; // meters per second
@@ -2769,7 +3411,7 @@
           look.x = look.y = 0; mx = my = mz = roll = 0; autopilot = null;
           walkQ.setFromEuler(_oe.set(walker.pitch, walker.yaw, 0));
           curSpot = null; for (const sp of INT.spots) if (Math.hypot(walker.x - sp.x, walker.z - sp.z) < sp.r) curSpot = sp;
-          for (const f of INT.anim) f(dt, time);
+          for (const f of INT.anim) f(worldDt, time);
         }
         if (look.x || look.y || roll) {
           if (autopilot && (Math.abs(look.x) + Math.abs(look.y) > 3)) autopilot = null;
@@ -2781,6 +3423,7 @@
         look.x = look.y = 0;
         const moving = Math.abs(mx) + Math.abs(my) + Math.abs(mz) > 0.05;
         if (moving && autopilot) autopilot = null;
+        if (collisionFollow && (manualLook || moving || autopilot || mode !== "camera")) collisionFollow = false;
 
         // ---- how far to the nearest ground? speed depends on it ----
         let alt = Infinity, nearPl = null, nearAlt = Infinity;
@@ -2811,7 +3454,9 @@
         if (mode === "walk") { cam.p.copy(shipP); cam.vel.set(0, 0, 0); }
 
         // ---- move ----
-        if (autopilot) stepAutopilot(dt);
+        ringLocalOf(cam.p, ringBefore);
+        if (collisionFollow && collisionStartTime !== null) followCollisionView();
+        else if (autopilot) stepAutopilot(dt);
         else {
           _t.set(mx, my, mz); if (_t.length() > 1) _t.normalize();
           _t.applyQuaternion(cam.q).multiplyScalar(speed);
@@ -2843,6 +3488,7 @@
             if (isFinite(th)) cam.q.premultiply(_q.setFromAxisAngle(_f, th * strength)).normalize();
           }
         }
+        constrainRingworld(minAlt, dt);
 
         // ---- the black hole: don't fall in! ----
         { const ro = bhRel(_w); const rr = ro.length() / BH_RS;
@@ -2903,6 +3549,7 @@
         galaxyPts.position.copy(camGal).negate();
         updateNebulas(galMat.uniforms.uDay.value);
         updateFarGalaxies(galMat.uniforms.uDay.value);
+        updateRingworld();
         const starRel = _t.copy(eye).negate();
         const dStar = eye.length();
         SYS.body.position.copy(starRel);
@@ -2963,7 +3610,7 @@
         }
         runBuildQueue(playing ? 4 : 30);
         updateCities(dt);
-        starMat.uniforms.uDay.value = dayF; galMat.uniforms.uDay.value = dayF;
+        starMat.uniforms.uDay.value = dayF; galMat.uniforms.uDay.value = dayF; galMat.uniforms.uTime.value = time;
 
         // ---- the ship ----
         if (mode === "ship") shipP.copy(cam.p);
@@ -2997,7 +3644,7 @@
             const sk = plasma * 0.00025;
             ship.position.x += (Math.random() - 0.5) * sk; ship.position.y += (Math.random() - 0.5) * sk;
           }
-          if (heatT > 0.35 && time - heatToastT > 20) { heatToastT = time; toast("🔥 Re-entry! The heat shield is glowing hot", 2.5); }
+          if (heatT > 0.35 && realTime - heatToastT > 20) { heatToastT = realTime; toast("🔥 Re-entry! The heat shield is glowing hot", 2.5); }
           const blink = (time % 1.4) < 0.15; ship.userData.red.visible = ship.userData.grn.visible = blink;
           if (ship.userData.trussLights) ship.userData.trussLights.forEach((l, i) => { l.visible = ((time * 6 - i * 0.5) % 6) < 1; });
         }
@@ -3043,7 +3690,7 @@
           if (promptEl.textContent !== pr) { promptEl.textContent = pr; promptEl.style.opacity = pr ? 1 : 0; }
           helmetEl.style.display = mode === "eva" ? "block" : "none";
           updateFlares(dt);
-          xhairEl.style.display = time - padSeenT < 6 && mode !== "walk" ? "block" : "none";
+          xhairEl.style.display = realTime - padSeenT < 6 && mode !== "walk" ? "block" : "none";
           if (mode === "eva") suitEl.textContent = "SUIT  O\u2082 98%  \u00b7  SPEED " + Math.round(cam.vel.length() * 1000) + " m/s  (max 25)  \u00b7  HATCH " + Math.round(airlockKm(_t).distanceTo(cam.p) * 1000) + " m";
           if (hudT <= 0) { hudT = 0.12; updateHud(nearPl, nearAlt, landed, ns, galR); }
         }
@@ -3054,7 +3701,12 @@
         const v = cam.vel.length();
         let where;
         const bhD = bhRel(_w).length();
-        if (bhD < BH_RS * 5000) where = "🕳️ Near the black hole <b>" + BH_NAME + "</b> · " + fmtDist(Math.max(0, bhD - BH_RS));
+        const ringDistance = ringCenter(new THREE.Vector3()).distanceTo(cam.p);
+        if (collisionStartTime !== null) where = "🌌 <b>" + collisionStage + "</b> · " + Math.round(collisionProgress * 100) + "%" + (collisionFollow ? " · cinematic view" : "");
+        else if (ringAltitude < 0.02 && v < 0.05) where = "🛬 Landed on <b>" + RINGWORLD.name + "</b>";
+        else if (ringAltitude < 500) where = "🌎 Above <b>" + RINGWORLD.name + "</b> · height " + fmtDist(ringAltitude);
+        else if (ringDistance < RINGWORLD.R * 8) where = "🌎 Near <b>" + RINGWORLD.name + "</b>";
+        else if (bhD < BH_RS * 5000) where = "🕳️ Near the black hole <b>" + BH_NAME + "</b> · " + fmtDist(Math.max(0, bhD - BH_RS));
         else if (nearPl && nearAlt < nearPl.R * 6) where = (landed && v < 0.05 ? "🛬 Landed on <b>" + nearPl.name + "</b>" : "🪐 Near <b>" + nearPl.name + "</b> · height " + fmtDist(Math.max(nearAlt, 0)));
         else if (cam.p.length() < 120 * AU && !SYS.star.void) where = "☀️ In the <b>" + SYS.star.name + "</b> system";
         else if (galR > 52000 || Math.abs(camGal.y) > 4000) where = "🌌 Outside the galaxy!";
@@ -3065,7 +3717,9 @@
           (galR > 52000 || Math.abs(camGal.y) > 4000 ? "<br>This galaxy has about 200 billion stars!" : "");
         if (selected) {
           let html = "";
-          if (selected.kind === "bh") {
+          if (selected.kind === "ringworld") {
+            html = "<h3>🌎 " + RINGWORLD.name + "</h3>Artificial habitat · original oceans, continents and mountains inside the ring<br>Diameter: " + nf(2 * (RINGWORLD.R + RINGWORLD.hull)) + " km<br>Land width: " + nf(RINGWORLD.width) + " km<br>Distance to center: " + fmtDist(ringDistance);
+          } else if (selected.kind === "bh") {
             html = "<h3>🕳️ " + BH_NAME + "</h3>Supermassive black hole<br>As heavy as 4 million Suns!<br>Distance: " + fmtDist(Math.max(0, bhRel(_w).length() - BH_RS));
           } else if (selected.kind === "andromeda") {
             const d = ANDROMEDA.gal.distanceTo(camGal);

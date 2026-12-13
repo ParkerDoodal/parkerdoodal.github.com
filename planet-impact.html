@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>World Collider | Parker's Website</title>
+<style>
+:root{color-scheme:dark;--ink:#eaf5ff;--muted:#91aec7;--cyan:#69e3ff;--border:#29455f;--panel:rgba(8,19,34,.91)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);background:#020610;font-family:system-ui,-apple-system,sans-serif}button,input,select{font:inherit}button,select,input[type=range]{touch-action:manipulation}button{cursor:pointer}#space{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--border);border-radius:15px;box-shadow:0 16px 45px #0008}#top{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none}#title{padding:9px 15px;border-left:3px solid var(--cyan);background:#081321d9;border-radius:8px;pointer-events:auto}h1{font-size:20px;letter-spacing:.09em;margin:0;font-weight:850}#title small{font-size:11px;color:var(--muted);letter-spacing:.12em}.back{pointer-events:auto;background:#09182ae0;border:1px solid var(--border);color:#bfe7ff;border-radius:9px;padding:9px 13px;text-decoration:none;font-size:13px}.badge{display:inline-block;color:#071421;background:#72d7f5;border-radius:4px;font-size:10px;padding:3px 6px;margin-left:6px;vertical-align:middle}
+#controls{position:absolute;top:80px;left:16px;width:274px;max-height:calc(100% - 175px);overflow-y:auto;padding:15px}#controls h2{font-size:12px;letter-spacing:.14em;color:var(--cyan);margin:0 0 10px;text-transform:uppercase}label{display:block;font-size:12px;color:#c3d8ec;margin:10px 0 5px}.labelrow{display:flex;justify-content:space-between;gap:5px}.labelrow output{color:#ffe19d;font-weight:700}select{width:100%;border:1px solid #355572;background:#13273c;border-radius:8px;padding:9px;color:#fff}.section{border-top:1px solid #263c53;padding-top:13px;margin-top:13px}input[type=range]{width:100%;accent-color:#69e3ff;margin:4px 0;min-height:22px}.primary,.secondary{border:1px solid #385973;border-radius:8px;font-size:13px;padding:10px 12px;font-weight:700;color:var(--ink);background:#18324a}.primary{background:linear-gradient(135deg,#ffc56b,#fa7b38);color:#16100a;border-color:#ffb85e;box-shadow:0 0 18px #ff89332d}.primary:hover,.primary:focus-visible{background:#ffdc8f}.secondary:hover,.secondary:focus-visible{background:#275777}.wide{width:100%;margin-top:9px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiny{font-size:11px;color:var(--muted);line-height:1.4;margin:8px 0 0}.meter{position:absolute;right:16px;top:80px;width:253px;padding:15px}.meter h2{font-size:11px;color:#92aec8;letter-spacing:.14em;text-transform:uppercase;margin:0 0 11px}.readout{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;gap:8px;color:#a4bfda;border-bottom:1px solid #21364a}.readout b{color:#e9f7ff;text-align:right;font-variant-numeric:tabular-nums}.readout:last-child{border-bottom:0}#outcome{color:#ffc671;font-size:17px;font-weight:800;line-height:1.3;margin:0 0 3px}#description{font-size:12px;color:#c0d5e8;line-height:1.45;min-height:36px;margin:5px 0 9px}#status{position:absolute;left:50%;top:82px;transform:translateX(-50%);text-align:center;max-width:42vw;font-size:15px;font-weight:700;text-shadow:0 3px 8px black;letter-spacing:.03em}#status strong{color:#8fe9ff}#bottom{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:10px 13px;white-space:nowrap}#bottom label{margin:0 4px 0 0}#bottom select{width:90px;padding:7px}#bottom button{min-height:36px}#help{position:absolute;bottom:16px;right:16px;text-align:right;color:#8fa8be;font-size:11px;text-shadow:0 2px 3px black;line-height:1.5}#loading{position:fixed;inset:0;display:grid;place-items:center;background:#020610;z-index:8;color:#94dfff;font-size:18px;pointer-events:none}#loading.hidden{display:none}#toggleControls{display:none}
+@media(max-width:900px){#controls{width:222px;padding:12px} .meter{width:208px;padding:12px}#status{max-width:38vw;font-size:12px}#help{display:none}}@media(max-width:650px){#top{top:8px;left:8px;right:8px}#title{padding:6px 9px}h1{font-size:15px}#title small{font-size:9px}.back{font-size:11px;padding:7px}#controls{top:57px;left:8px;width:184px;max-height:calc(100% - 130px);padding:10px;font-size:12px}.meter{top:57px;right:8px;width:154px;padding:8px}#outcome{font-size:13px}#description{font-size:10px;min-height:20px}.readout{font-size:10px;padding:3px 0}#status{top:53px;max-width:unset;left:50%;transform:translateX(-50%);font-size:10px;display:none}#bottom{bottom:8px;padding:7px;gap:4px;left:50%}#bottom .secondary,#bottom .primary{padding:8px 6px;font-size:11px}#bottom select{width:72px}#toggleControls{display:inline-block}#controls.closed{display:none}}@media(max-height:540px){#controls{max-height:calc(100% - 140px)}#title small{display:none}#help{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="space" aria-label="3D planet collision simulation"></canvas>
+<div id="ui">
+  <div id="top"><div id="title"><h1>WORLD COLLIDER <span class="badge">BETA</span></h1><small>THE PLANET IMPACT SANDBOX</small></div><a class="back" href="index.html">← My website</a></div>
+  <aside id="controls" class="panel">
+    <h2>01 / Spawn a planet</h2>
+    <label for="targetType">Target planet</label><select id="targetType"><option value="earth">Earth-like world</option><option value="rock">Rocky world</option><option value="ice">Ice world</option><option value="lava">Lava world</option><option value="gas">Gas giant</option></select>
+    <label class="labelrow" for="targetSize">Size <output id="targetRead">1.00× Earth</output></label><input id="targetSize" type="range" min="0.4" max="2.6" step="0.05" value="1">
+    <button class="secondary wide" id="spawn">Spawn target</button>
+    <div class="section"><h2>02 / Launch another</h2>
+    <label for="shotType">Incoming planet</label><select id="shotType"><option value="rock">Rocky world</option><option value="earth">Earth-like world</option><option value="ice">Ice world</option><option value="lava">Lava world</option><option value="gas">Gas giant</option></select>
+    <label class="labelrow" for="shotSize">Size <output id="shotRead">0.75× Earth</output></label><input id="shotSize" type="range" min="0.25" max="2.25" step="0.05" value="0.75">
+    <label class="labelrow" for="speed">Launch speed <output id="speedRead">14 km/s</output></label><input id="speed" type="range" min="3" max="65" step="1" value="14">
+    <label class="labelrow" for="offset">Aim offset <output id="offsetRead">0% · Head-on</output></label><input id="offset" type="range" min="-145" max="145" step="5" value="0">
+    <button class="primary wide" id="launch">🚀 Launch planet</button><p class="tiny">Launch repeatedly to throw more planets. Pause first if you want to line up several shots at once.</p></div>
+    <div class="section"><label for="particleDetail">Particle detail</label><select id="particleDetail"><option value="auto">Auto · millions</option><option value="full">Maximum · up to 2M/world</option><option value="low">Fast · 600K total</option></select><p class="tiny">Up to 2 million GPU grains per world, 4 million total. Gravity uses groups of particles. Auto adjusts detail for smooth play.</p></div>
+    <div class="section two"><button class="secondary" id="reset">Reset world</button><button class="secondary" id="focus">Center camera</button></div>
+  </aside>
+  <div id="status">Create a world. Aim another planet. <strong>Launch!</strong></div>
+  <aside class="panel meter"><h2>Collision analysis</h2><div id="outcome">Ready to launch</div><div id="description">Gravity bends the incoming planet's path. The result depends on speed, mass and impact angle.</div><div class="readout">Planets / remnants <b id="bodiesRead">1</b></div><div class="readout">Planet particles <b id="particleRead">0</b></div><div class="readout">Incoming planets <b id="incomingRead">0</b></div><div class="readout">Debris fragments <b id="debrisRead">0</b></div><div class="readout">Hot dust <b id="dustRead">0</b></div><div class="readout">Total mass <b id="massRead">1 M⊕</b></div><div class="readout">Impact speed <b id="impactRead">—</b></div><div class="readout">Impact energy <b id="energyRead">—</b></div><div class="readout">Simulated time <b id="elapsed">0 min</b></div><p class="tiny">Newtonian gravity and momentum conservation, with an approximate impact and fragmentation model.</p></aside>
+  <div id="bottom" class="panel"><button id="toggleControls" class="secondary">Controls</button><button id="pause" class="secondary">Ⅱ Pause</button><label for="timeRate">Time</label><select id="timeRate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select><button id="step" class="secondary">Step</button><button id="recenter" class="secondary" title="Center camera on the main planet">◎ View</button></div>
+  <div id="help">Drag to orbit · scroll or pinch to zoom<br>Right-drag to pan · Space to pause · L to launch</div>
+</div>
+<div id="loading">Building the impact simulator…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Simulation units are Earth radii, Earth masses, and 10-minute intervals.
+// G = GM_earth / R_earth^3 * (600 s)^2, which preserves the Newtonian scaling.
+const G = 0.555, VELOCITY_KMS = 6371 / 600, ENERGY_J = 5.972e24 * (VELOCITY_KMS * 1000) ** 2;
+const MAX_DEBRIS = 2800, MAX_DUST = 3800, MAX_TRAILS = 4200, MAX_BODIES = 18, STEP = 1 / 120;
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const lerp = (a,b,t) => a+(b-a)*t;
+const random = Math.random;
+function unitVector(){const z=random()*2-1,a=random()*2*Math.PI,s=Math.sqrt(1-z*z);return new THREE.Vector3(Math.cos(a)*s,z,Math.sin(a)*s)}
+const types = {
+  earth:{index:0,density:1.0,size:1.0,color:0x73a6db,air:0x5db8ff,atmosphere:0.9,name:'Earth-like'},
+  rock:{index:1,density:0.85,size:0.75,color:0xb89b82,air:0,atmosphere:0,name:'Rocky'},
+  ice:{index:2,density:0.46,size:0.75,color:0xa6dbf6,air:0x9ad7ff,atmosphere:0.22,name:'Ice'},
+  lava:{index:3,density:1.13,size:0.85,color:0xe47838,air:0xff7d3d,atmosphere:0.18,name:'Lava'},
+  gas:{index:4,density:0.24,size:2.1,color:0xe4ba83,air:0xf1cc9d,atmosphere:0.58,name:'Gas giant'}
+};
+let paused=false, rate=1, simTime=0, accumulator=0, dustAccumulator=0, lastTime=performance.now(), nextId=1, bodies=[], debris=[], dust=[], waves=[], impactCount=0;
+let lastImpact=null, primaryTargetId=null, previewDirty=true, frameNo=0;
+const incoming=new Map();
+const canvas=$('space'), renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x01040a);
+const camera=new THREE.PerspectiveCamera(46,1,0.015,1800);camera.position.set(4.5,7.6,23);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=0.45;controls.maxDistance=200;controls.target.set(-3,0,0);controls.update();
+const light=new THREE.DirectionalLight(0xffecd4,2.5);light.position.set(-12,8,16);scene.add(light);scene.add(new THREE.AmbientLight(0x708bb8,.65));
+function makeStars(){const N=5600,p=new Float32Array(N*3),c=new Float32Array(N*3);for(let i=0;i<N;i++){const d=unitVector().multiplyScalar(120+random()*620),b=.18+Math.pow(random(),3)*.7;p.set([d.x,d.y,d.z],i*3);c.set([b,b*(.83+random()*.17),b*(.86+random()*.2)],i*3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const s=new THREE.Points(g,new THREE.PointsMaterial({size:.68,vertexColors:true,sizeAttenuation:true,transparent:true,opacity:.9,depthWrite:false}));s.frustumCulled=false;scene.add(s)}makeStars();
+const sphereGeo=new THREE.SphereGeometry(1,96,64), rockGeo=new THREE.IcosahedronGeometry(1,0);
+const noiseGLSL=`
+float hash(vec3 p){p=fract(p*0.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.0,a=0.5;for(int i=0;i<5;i++){s+=a*noise3(p);p=p*2.03+vec3(7.1,3.3,11.7);a*=0.5;}return s;}
+`;
+const planetVS=`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${noiseGLSL}
+uniform float uKind,uSeed,uDeform,uShape,uRemnant,uTime;uniform vec3 uImpact;
+varying vec3 vLocal,vWorld,vNormal;
+float surfaceRadius(vec3 d){
+ float terrain=fbm(d*11.0+uSeed);float amp=uKind>3.5?0.002:uKind<0.5?0.008:0.021;
+ float hit=dot(d,uImpact),nearSpot=pow(max(0.0,hit),4.0);float ring=pow(max(0.0,1.0-abs(hit-.68)*4.0),2.0);
+ float stretch=1.0+uShape*mix(-.17,.36,uRemnant),crossScale=1.0+uShape*mix(.09,-.14,uRemnant);
+ float ellipsoid=inversesqrt(hit*hit/(stretch*stretch)+(1.0-hit*hit)/(crossScale*crossScale));
+ float lumpy=(fbm(d*4.2+uSeed*.31)-.48)*.34+(noise3(d*8.1+uSeed)-.5)*.08;
+ float lasting=uShape*(lumpy-.23*nearSpot+.12*ring);
+ float slosh=uShape*.038*sin(uTime*1.9+hit*6.0+terrain*3.0);
+ return max(.60,ellipsoid+(terrain-.48)*amp+lasting+slosh-uDeform*.39*nearSpot+uDeform*.13*ring);
+}
+void main(){
+ vec3 d=normalize(position);vLocal=d;float r=surfaceRadius(d);vec3 surfacePos=d*r,n=d;
+ // Recompute normals from the damaged surface so dents and bulges have real
+ // lighting and remain visible after the original impact animation ends.
+ if(uShape+uDeform>.025){
+  vec3 tangent=normalize(cross(abs(d.y)>.94?vec3(1,0,0):vec3(0,1,0),d)),bitangent=cross(d,tangent);
+  vec3 a=normalize(d+tangent*.008),b=normalize(d+bitangent*.008);
+  n=normalize(cross(a*surfaceRadius(a)-surfacePos,b*surfaceRadius(b)-surfacePos));if(dot(n,d)<0.0)n=-n;
+ }
+ vec4 w=modelMatrix*vec4(surfacePos,1.0);vWorld=w.xyz;vNormal=normalize(mat3(modelMatrix)*n);
+ gl_Position=projectionMatrix*viewMatrix*w;
+ #include <logdepthbuf_vertex>
+}`;
+const planetFS=`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${noiseGLSL}
+uniform float uKind,uSeed,uTime,uHeat,uDamage,uShape,uMixKind,uMixSeed,uMixAmount;uniform vec3 uImpact;
+varying vec3 vLocal,vWorld,vNormal;
+vec3 secondarySurface(vec3 d,float kind,float seed){vec3 p=d+vec3(seed,seed*.37,seed*.61);float n=fbm(p*4.2),f=fbm(p*16.0);if(kind<.5)return mix(vec3(.012,.07,.18),mix(vec3(.07,.20,.05),vec3(.33,.25,.12),f),smoothstep(.44,.50,n));if(kind<1.5)return mix(vec3(.12,.08,.06),vec3(.46,.34,.24),n);if(kind<2.5)return mix(vec3(.06,.22,.38),vec3(.7,.86,.92),n);if(kind<3.5)return mix(vec3(.03,.014,.012),vec3(.66,.16,.025),n);return mix(vec3(.27,.12,.055),vec3(.8,.54,.27),.5+.5*sin(d.y*18.0+n*4.0));}
+void main(){
+ #include <logdepthbuf_fragment>
+ vec3 d=normalize(vLocal),p=d+vec3(uSeed,uSeed*.37,uSeed*.61);float n=fbm(p*4.5),detail=fbm(p*22.0),fine=fbm(p*90.0);float lat=abs(d.y);vec3 col;float water=0.0;
+ if(uKind<.5){
+   float continents=fbm(p*3.1+vec3(n*1.6,detail*.75,n));water=1.0-smoothstep(.455,.485,continents);
+   float coast=1.0-smoothstep(.0,.12,abs(continents-.47));
+   vec3 sea=mix(vec3(.006,.025,.075),vec3(.028,.26,.34),coast*.75);
+   float dry=smoothstep(.52,.75,fbm(p*6.2))*smoothstep(.1,.4,lat)*(1.0-smoothstep(.65,.89,lat));
+   vec3 land=mix(vec3(.055,.16,.055),vec3(.20,.32,.075),detail);land=mix(land,vec3(.52,.36,.19),dry);
+   float mountain=smoothstep(.59,.76,n+detail*.08);land=mix(land,vec3(.31,.29,.26),mountain*.8);
+   land=mix(land,vec3(.83,.88,.93),clamp(smoothstep(.82,.94,lat+detail*.055)+mountain*smoothstep(.65,.85,lat)*.4,0.0,1.0));
+   col=mix(land,sea,water);float cloud=smoothstep(.55,.72,fbm(p*7.2+vec3(uTime*.003,0,0)+detail*.4));col=mix(col,vec3(.88,.92,.95),cloud*.75);
+ }else if(uKind<1.5){
+   float cr=fbm(p*17.0+vec3(detail*1.2));float ridge=abs(cr-.5);col=mix(vec3(.12,.085,.065),vec3(.43,.32,.23),n);col*=.78+detail*.4+ridge*.25;
+ }else if(uKind<2.5){
+   col=mix(vec3(.045,.19,.26),vec3(.66,.82,.87),smoothstep(.29,.66,n));float crack=1.0-smoothstep(.012,.05,abs(fbm(p*27.0)-.46));col*=1.0-crack*.35;
+ }else if(uKind<3.5){
+   col=mix(vec3(.026,.018,.016),vec3(.23,.09,.035),n);float lava=pow(1.0-smoothstep(.0,.08,abs(fbm(p*15.0)-.49)),3.0);col+=vec3(1.5,.24,.025)*lava;
+ }else{
+   float b=d.y*18.0+(fbm(p*9.0)-.5)*3.2;float band=sin(b)*.5+.5;col=mix(vec3(.25,.12,.06),vec3(.79,.55,.32),band*.85+detail*.15);
+   float storm=smoothstep(.68,.9,fbm(p*6.0+vec3(uTime*.008,0,0)));col=mix(col,vec3(.83,.31,.12),storm*.6);col*=.86+fine*.24;
+ }
+ // Material from both worlds remains mixed in the remnant, instead of
+ // replacing the impact with a freshly generated, pristine planet texture.
+ if(uMixAmount>.001){float regionNoise=fbm(d*4.5+uMixSeed*.91);float threshold=mix(.73,.35,sqrt(uMixAmount));float mixRegion=smoothstep(threshold-.08,threshold+.08,regionNoise);col=mix(col,secondarySurface(d,uMixKind,uMixSeed),mixRegion);water*=1.0-mixRegion;}
+ vec3 N=normalize(vNormal),V=normalize(cameraPosition-vWorld),L=normalize(vec3(-.55,.55,.95));float sun=max(dot(N,L),0.0),ambient=.12;float rim=pow(max(0.0,1.0-dot(N,V)),3.0);
+ vec3 lit=col*(ambient+1.25*sun);lit+=vec3(.11,.27,.45)*rim*.04;
+ if(uKind<.5 && water>.1)lit+=vec3(.7,.88,1.0)*pow(max(dot(N,normalize(V+L)),0.0),65.0)*water*.7*sun;
+ float spot=pow(max(dot(d,uImpact),0.0),6.0);float crack=pow(1.0-smoothstep(.009,.062,abs(fbm(p*22.0)-.48)),2.0);
+ float burnRegion=smoothstep(.34,.71,n+spot*.37);float scar=clamp(uDamage*(.25+spot*.8+crack*.65+burnRegion*.45),0.0,.95);lit=mix(lit,vec3(.075,.036,.018)*(.18+sun),scar);
+ float heat=clamp(uHeat*(spot*1.7+crack*.8+uDamage*.2)+uShape*crack*.23,0.0,1.0);lit+=heat*heat*vec3(3.0,.72,.075)+pow(heat,5.0)*vec3(2.0,1.5,.65);
+ gl_FragColor=vec4(lit,1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+const shellVS=`#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vN,vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}`;
+const shellFS=`#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform vec3 uColor;uniform float uOpacity;varying vec3 vN,vW;void main(){\n#include <logdepthbuf_fragment>\nvec3 V=normalize(cameraPosition-vW);float r=pow(clamp(1.0-abs(dot(normalize(vN),V)),0.0,1.0),2.3);gl_FragColor=vec4(uColor*(.4+.6*r),r*uOpacity);}`;
+function shellMaterial(color,opacity){return new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(color)},uOpacity:{value:opacity}},vertexShader:shellVS,fragmentShader:shellFS,side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})}
+
+// ---------- GPU particle worlds ----------
+// Two million actual point vertices in a shared, deterministic volume.
+// Most samples are close to the crust; the rest fill the interior. Each
+// world uses the same buffer but its own transform, material and gravity.
+const PARTICLES_PER_WORLD=2000000, MAX_PARTICLE_DRAW=4000000;
+const particlePixels={value:500};
+let particleBudget=MAX_PARTICLE_DRAW, particleFrameMs=16.7, renderedGrains=0;
+let particleGeometry;
+function getParticleGeometry(){
+ if(particleGeometry)return particleGeometry;
+ const p=new Float32Array(PARTICLES_PER_WORLD*3),sample=new Float32Array(p.length);
+ let state=0x1fe38123;function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ for(let i=0;i<PARTICLES_PER_WORLD;i++){
+  const y=rand()*2-1,a=rand()*Math.PI*2,h=Math.sqrt(1-y*y),u=rand(),r=u<.66?.985+.015*rand():Math.cbrt(rand()),k=i*3;
+  p[k]=Math.cos(a)*h*r;p[k+1]=y*r;p[k+2]=Math.sin(a)*h*r;
+  sample[k]=(a/(Math.PI*2)+.5)%1;sample[k+1]=Math.asin(y)/Math.PI+.5;sample[k+2]=rand();
+ }
+ particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.BufferAttribute(p,3));particleGeometry.setAttribute('grainSample',new THREE.BufferAttribute(sample,3));particleGeometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.8);return particleGeometry;
+}
+// Bake the existing procedural Earth/ice/rock/etc. surface shader into
+// small linear-color textures. Sampling these on the GPU is far cheaper
+// than recomputing dozens of noise octaves for every grain every frame.
+const atlasScene=new THREE.Scene(),atlasCamera=new THREE.Camera(),atlasCache=new Map();
+const atlasPalette=planetFS.slice(planetFS.indexOf(' vec3 d=normalize(vLocal)'),planetFS.indexOf(' // Material from both worlds'));
+const atlasMaterial=new THREE.ShaderMaterial({uniforms:{uKind:{value:0},uSeed:{value:0},uTime:{value:0}},depthTest:false,depthWrite:false,toneMapped:false,vertexShader:`
+varying vec2 vAtlasUV;void main(){vAtlasUV=uv;gl_Position=vec4(position.xy,0.0,1.0);}
+`,fragmentShader:`
+${noiseGLSL}
+varying vec2 vAtlasUV;uniform float uKind,uSeed,uTime;
+void main(){float a=(vAtlasUV.x-.5)*6.28318530718,b=(vAtlasUV.y-.5)*3.14159265359;vec3 vLocal=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));
+ ${atlasPalette}
+ gl_FragColor=vec4(col,clamp(detail,0.0,1.0));
+}`});
+const atlasQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),atlasMaterial);atlasQuad.frustumCulled=false;atlasScene.add(atlasQuad);
+function planetAtlas(kind,seed){
+ const key=kind+':'+seed;if(atlasCache.has(key))return atlasCache.get(key).texture;
+ const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.ClampToEdgeWrapping,depthBuffer:false,stencilBuffer:false});
+ atlasMaterial.uniforms.uKind.value=kind;atlasMaterial.uniforms.uSeed.value=seed;const previous=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(atlasScene,atlasCamera);renderer.setRenderTarget(previous);atlasCache.set(key,rt);return rt.texture;
+}
+function trimAtlases(){if(atlasCache.size<=48)return;const used=new Set();for(const b of bodies){const u=b.mesh.material.uniforms;used.add(u.uSurface.value);used.add(u.uMixSurface.value)}for(const s of softImpacts)for(const cloud of s.clouds){const u=cloud.material.uniforms;for(const k of ['uSourceMap','uSourceMixMap','uDestMap','uDestMixMap'])used.add(u[k].value)}for(const [key,rt] of atlasCache){if(atlasCache.size<=48)break;if(!used.has(rt.texture)){rt.dispose();atlasCache.delete(key)}}}
+function clearAtlases(){for(const rt of atlasCache.values())rt.dispose();atlasCache.clear()}
+const grainCommon=`
+attribute vec3 grainSample;
+uniform float uPixels,uPointFactor;
+varying vec3 vGrainColor;varying float vGrainSize;
+vec3 rotateGrain(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+float grainRadius(vec3 d,float terrain,vec3 impact,float shape,float remnant,float deform,float time){
+ float h=dot(d,impact),spot=pow(max(0.0,h),4.0),ring=pow(max(0.0,1.0-abs(h-.68)*4.0),2.0);
+ float a=1.0+shape*mix(-.17,.36,remnant),b=1.0+shape*mix(.09,-.14,remnant);
+ float ellipsoid=inversesqrt(h*h/(a*a)+(1.0-h*h)/(b*b));
+ float lumps=(terrain-.48)*.34+.035*sin(d.x*19.0+d.y*15.0+d.z*12.0);
+ return max(.60,ellipsoid+(terrain-.48)*.019+shape*(lumps-.23*spot+.12*ring+.038*sin(time*1.9+h*6.0+terrain*3.0))-deform*.39*spot+deform*.13*ring);
+}
+vec3 grainPalette(vec4 a,vec4 b,float fraction){float region=smoothstep(mix(.73,.35,sqrt(max(0.0,fraction)))-.08,mix(.73,.35,sqrt(max(0.0,fraction)))+.08,a.a);return mix(a.rgb,b.rgb,region*step(.001,fraction));}
+vec3 shadeGrain(vec3 col,vec3 d,vec3 n,vec3 world,float r,float terrain,float damage,float heat,float shape,vec3 impact){
+ float sunlight=max(dot(n,normalize(vec3(-.55,.55,.95))),0.0);
+ float rim=pow(max(0.0,1.0-dot(n,normalize(cameraPosition-world))),3.0);
+ float spot=pow(max(dot(d,impact),0.0),6.0);
+ float crack=pow(max(0.0,1.0-abs(terrain-.48)*15.0),3.0);
+ float scar=clamp(damage*(.24+spot*.8+crack*.65),0.0,.94);
+ col=mix(col,vec3(.075,.036,.018),scar);
+ // Deep particles represent darker rock and hot core material.
+ vec3 interior=mix(vec3(.12,.047,.022),vec3(.33,.12,.033),1.0-r);
+ col=mix(interior,col,smoothstep(.70,.94,r));
+ vec3 lit=col*(.19+1.2*sunlight)*mix(.81,1.15,grainSample.z)+vec3(.11,.23,.40)*rim*.04;
+ float glow=clamp(heat*(spot*1.5+crack*.85+damage*.28)+shape*crack*.24,0.0,1.0);
+ return lit+glow*glow*vec3(2.7,.64,.055)+pow(glow,5.0)*vec3(1.5,1.0,.35);
+}
+`;
+const grainFS=`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+varying vec3 vGrainColor;varying float vGrainSize;
+void main(){
+ #include <logdepthbuf_fragment>
+ vec2 q=gl_PointCoord*2.0-1.0;if(vGrainSize>1.6&&dot(q,q)>1.0)discard;
+ gl_FragColor=vec4(vGrainColor,1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+const grainVS=`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${grainCommon}
+uniform sampler2D uSurface,uMixSurface;
+uniform float uMixAmount,uShape,uRemnant,uDeform,uTime,uHeat,uDamage,uWorldRadius;uniform vec3 uImpact;
+void main(){
+ float r=length(position);vec3 d=normalize(position);
+ vec4 a=texture2D(uSurface,grainSample.xy),b=a;if(uMixAmount>.001)b=texture2D(uMixSurface,grainSample.xy);
+ vec3 p=position*grainRadius(d,a.a,uImpact,uShape,uRemnant,uDeform,uTime);vec4 w=modelMatrix*vec4(p,1.0);
+ vec3 n=normalize(mat3(modelMatrix)*d);vGrainColor=shadeGrain(grainPalette(a,b,uMixAmount),d,n,w.xyz,r,a.a,uDamage,uHeat,uShape,uImpact);
+ vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;
+ vGrainSize=clamp(uPixels*uPointFactor*uWorldRadius/max(.02,-mv.z),1.15,13.0);gl_PointSize=vGrainSize;
+ #include <logdepthbuf_vertex>
+}`;
+function makeGrains(material){
+ const cloud=new THREE.Points(getParticleGeometry(),material);cloud.grainCount=PARTICLES_PER_WORLD;cloud.frustumCulled=false;
+ // Shared geometry; each actual draw has its own level of detail.
+ cloud.onBeforeRender=()=>{particleGeometry.setDrawRange(0,cloud.grainCount)};
+ return cloud;
+}
+function updateParticleDetail(ms){
+ particleFrameMs=particleFrameMs*.965+Math.min(150,ms)*.035;
+ const quality=$('particleDetail').value;
+ if(quality==='full')particleBudget=MAX_PARTICLE_DRAW;
+ else if(quality==='low')particleBudget=600000;
+ else if(frameNo%30===0){
+  if(particleFrameMs>44)particleBudget=Math.max(450000,Math.floor(particleBudget*.77));
+  else if(particleFrameMs<23)particleBudget=Math.min(MAX_PARTICLE_DRAW,Math.ceil(particleBudget*1.14));
+ }
+ const active=bodies.filter(b=>b.mesh.visible).map(b=>b.mesh);
+ for(const s of softImpacts)active.push(...s.clouds);
+ const n=active.length,count=n?Math.min(PARTICLES_PER_WORLD,Math.max(10000,Math.floor(particleBudget/n))):0;
+ renderedGrains=0;
+ for(const cloud of active){cloud.grainCount=count;cloud.material.uniforms.uPointFactor.value=6.4/Math.sqrt(count);renderedGrains+=count}
+}
+
+function radiusOf(m,rho){return Math.cbrt(Math.max(0.0001,m)/rho)}
+function addBody({type='earth',mass=null,radius=1,pos=new THREE.Vector3(),vel=new THREE.Vector3(),heat=0,damage=0,cooldown=0}){
+ const t=types[type];if(mass===null)mass=radius**3*t.density;else radius=radiusOf(mass,t.density);
+ const seed=random()*120, surface=planetAtlas(t.index,seed);
+ const mat=new THREE.ShaderMaterial({uniforms:{uPixels:particlePixels,uPointFactor:{value:6.4/Math.sqrt(PARTICLES_PER_WORLD)},uWorldRadius:{value:radius},uSurface:{value:surface},uMixSurface:{value:surface},uKind:{value:t.index},uSeed:{value:seed},uTime:{value:0},uHeat:{value:heat},uDamage:{value:damage},uDeform:{value:0},uShape:{value:0},uRemnant:{value:0},uMixKind:{value:0},uMixSeed:{value:0},uMixAmount:{value:0},uImpact:{value:new THREE.Vector3(1,0,0)}},vertexShader:grainVS,fragmentShader:grainFS});
+ const mesh=makeGrains(mat);mesh.position.copy(pos);mesh.scale.setScalar(radius);scene.add(mesh);
+ let atm=null;if(t.atmosphere>0){atm=new THREE.Mesh(sphereGeo,shellMaterial(t.air,t.atmosphere*.6));atm.scale.setScalar(1.035);mesh.add(atm)}
+ const b={id:nextId++,type,rho:t.density,mass,radius,pos:pos.clone(),vel:vel.clone(),acc:new THREE.Vector3(),spin:unitVector().multiplyScalar(.025+random()*.10),mesh,atm,heat,damage,deform:0,shape:0,remnant:false,ignoreUntil:simTime+cooldown};bodies.push(b);return b;
+}
+function removeBody(b){const i=bodies.indexOf(b);if(i>=0)bodies.splice(i,1);scene.remove(b.mesh);b.mesh.material.dispose();if(b.atm)b.atm.material.dispose()}
+function setRadius(b){b.radius=radiusOf(b.mass,b.rho)}
+function biggest(){return bodies.reduce((a,b)=>!a||b.mass>a.mass?b:a,null)}
+function mainTarget(){const target=bodies.find(b=>b.id===primaryTargetId)||biggest();primaryTargetId=target?target.id:null;return target}
+function recordImpact(a,b,results){
+ incoming.delete(a.id);incoming.delete(b.id);
+ const old=primaryTargetId;if(old===a.id||old===b.id){const survivor=results.find(r=>r.id===old)||results.reduce((best,r)=>!best||r.mass>best.mass?r:best,null);primaryTargetId=survivor?survivor.id:null}
+ const target=mainTarget();for(const [id,f] of incoming){if(!bodies.some(p=>p.id===f.targetId)){if(!target||target.id===id)incoming.delete(id);else{f.targetId=target.id;f.closest=Infinity}}}
+ previewDirty=true;
+}
+function totalMass(){return bodies.reduce((s,b)=>s+b.mass,0)+debris.reduce((s,b)=>s+b.mass,0)}
+function centerOfMass(a,b){const m=a.mass+b.mass;return {p:a.pos.clone().multiplyScalar(a.mass/m).addScaledVector(b.pos,b.mass/m),v:a.vel.clone().multiplyScalar(a.mass/m).addScaledVector(b.vel,b.mass/m),m}}
+const debrisMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.89,metalness:.05,emissive:0x321507,emissiveIntensity:.28});
+const rocks=new THREE.InstancedMesh(rockGeo,debrisMaterial,MAX_DEBRIS);rocks.count=0;rocks.frustumCulled=false;rocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(rocks);
+const debrisDummy=new THREE.Object3D(), debrisColor=new THREE.Color(), hotDebrisColor=new THREE.Color(0xffa03a);
+// Each gravitating rock carries a small cloud of individually drawn grains.
+const ejectaGritGeo=new THREE.InstancedBufferGeometry(),gritPoints=new Float32Array(64*3);
+for(let i=0;i<64;i++){const v=unitVector().multiplyScalar(.8+2.0*random());gritPoints.set([v.x,v.y,v.z],i*3)}
+const gritCenters=new Float32Array(MAX_DEBRIS*3),gritColors=new Float32Array(MAX_DEBRIS*3),gritRadii=new Float32Array(MAX_DEBRIS);
+ejectaGritGeo.setAttribute('position',new THREE.BufferAttribute(gritPoints,3));
+ejectaGritGeo.setAttribute('gritCenter',new THREE.InstancedBufferAttribute(gritCenters,3).setUsage(THREE.DynamicDrawUsage));
+ejectaGritGeo.setAttribute('gritTint',new THREE.InstancedBufferAttribute(gritColors,3).setUsage(THREE.DynamicDrawUsage));
+ejectaGritGeo.setAttribute('gritRadius',new THREE.InstancedBufferAttribute(gritRadii,1).setUsage(THREE.DynamicDrawUsage));
+ejectaGritGeo.instanceCount=0;
+const ejectaGritMat=new THREE.ShaderMaterial({uniforms:{uPixels:particlePixels,uTime:{value:0}},vertexShader:`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec3 gritCenter,gritTint;attribute float gritRadius;
+uniform float uPixels,uTime;varying vec3 vGrainColor;varying float vGrainSize;
+void main(){vec3 p=position;float a=uTime*.6+gritCenter.x*.7,c=cos(a),s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;vec3 pt=gritCenter+p*gritRadius;vec4 mv=modelViewMatrix*vec4(pt,1.0);gl_Position=projectionMatrix*mv;vGrainColor=gritTint*(.45+.4*fract(abs(position.y)*5.7));vGrainSize=clamp(uPixels*gritRadius*.19/max(.02,-mv.z),1.0,4.0);gl_PointSize=vGrainSize;
+#include <logdepthbuf_vertex>
+}`,fragmentShader:grainFS});
+const ejectaGrit=new THREE.Points(ejectaGritGeo,ejectaGritMat);ejectaGrit.frustumCulled=false;scene.add(ejectaGrit);
+
+// Bright dust and vapor trace the same ejecta plume at finer scales. The
+// larger gravitating fragments below carry its simulated mass and momentum.
+const dustPos=new Float32Array(MAX_DUST*3),dustColor=new Float32Array(MAX_DUST*3),dustSize=new Float32Array(MAX_DUST),dustGeo=new THREE.BufferGeometry();
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3).setUsage(THREE.DynamicDrawUsage));dustGeo.setAttribute('sparkColor',new THREE.BufferAttribute(dustColor,3).setUsage(THREE.DynamicDrawUsage));dustGeo.setAttribute('sparkSize',new THREE.BufferAttribute(dustSize,1).setUsage(THREE.DynamicDrawUsage));
+const dustMat=new THREE.ShaderMaterial({uniforms:{uPixels:{value:500}},vertexShader:`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec3 sparkColor;attribute float sparkSize;uniform float uPixels;varying vec3 vCol;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(sparkSize*uPixels/max(.02,-mv.z),1.2,9.0);vCol=sparkColor;
+#include <logdepthbuf_vertex>
+}`,fragmentShader:`
+#include <logdepthbuf_pars_fragment>
+varying vec3 vCol;void main(){
+#include <logdepthbuf_fragment>
+ vec2 q=gl_PointCoord*2.0-1.0;float r=dot(q,q);if(r>1.0)discard;gl_FragColor=vec4(vCol*pow(1.0-r,2.0),1.0);
+}`,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const dustMesh=new THREE.Points(dustGeo,dustMat);dustMesh.frustumCulled=false;dustGeo.setDrawRange(0,0);scene.add(dustMesh);
+const trailPositions=new Float32Array(MAX_TRAILS*6),trailColors=new Float32Array(MAX_TRAILS*6),trailGeo=new THREE.BufferGeometry();
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPositions,3).setUsage(THREE.DynamicDrawUsage));trailGeo.setAttribute('color',new THREE.BufferAttribute(trailColors,3).setUsage(THREE.DynamicDrawUsage));
+const trailMesh=new THREE.LineSegments(trailGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8}));trailGeo.setDrawRange(0,0);trailMesh.frustumCulled=false;scene.add(trailMesh);
+let trailCount=0;
+function addHotTrail(p,heat,c){if(trailCount>=MAX_TRAILS||heat<.08)return;const speed=p.vel.length();if(speed<.3)return;const length=clamp(speed*.16,.035,1.65)*Math.min(1,heat),k=trailCount*6,f=length/speed;trailPositions[k]=p.pos.x;trailPositions[k+1]=p.pos.y;trailPositions[k+2]=p.pos.z;trailPositions[k+3]=p.pos.x-p.vel.x*f;trailPositions[k+4]=p.pos.y-p.vel.y*f;trailPositions[k+5]=p.pos.z-p.vel.z*f;const b=clamp(heat,0,1.4);trailColors[k]=c.r*b;trailColors[k+1]=c.g*b;trailColors[k+2]=c.b*b;trailColors[k+3]=c.r*b*.045;trailColors[k+4]=c.g*b*.025;trailColors[k+5]=c.b*b*.015;trailCount++}
+function updateDebrisMeshes(){trailCount=0;let count=0;for(const p of debris){if(!p.active)continue;debrisDummy.position.copy(p.pos);debrisDummy.rotation.set(p.rx+simTime*p.spin,p.ry+simTime*p.spin*.7,p.rz);debrisDummy.scale.setScalar(p.visual);debrisDummy.updateMatrix();rocks.setMatrixAt(count,debrisDummy.matrix);debrisColor.copy(p.color).lerp(hotDebrisColor,clamp(p.heat,0,1));rocks.setColorAt(count,debrisColor);gritCenters.set([p.pos.x,p.pos.y,p.pos.z],count*3);gritColors.set([debrisColor.r,debrisColor.g,debrisColor.b],count*3);gritRadii[count]=p.visual;addHotTrail(p,p.heat,debrisColor);count++}rocks.count=count;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;ejectaGritGeo.instanceCount=count;ejectaGritMat.uniforms.uTime.value=simTime;for(const id of ['gritCenter','gritTint','gritRadius'])ejectaGritGeo.attributes[id].needsUpdate=true;
+ let n=0;for(const p of dust){if(!p.active)continue;const age=simTime-p.birth,fade=clamp(1-age/p.life,0,1),heat=fade*fade,k=n*3;dustPos[k]=p.pos.x;dustPos[k+1]=p.pos.y;dustPos[k+2]=p.pos.z;dustColor[k]=p.color.r*heat;dustColor[k+1]=p.color.g*heat;dustColor[k+2]=p.color.b*heat;dustSize[n]=p.size*(.65+fade*.35);addHotTrail(p,heat,p.color);n++}dustGeo.setDrawRange(0,n);dustGeo.attributes.position.needsUpdate=true;dustGeo.attributes.sparkColor.needsUpdate=true;dustGeo.attributes.sparkSize.needsUpdate=true;
+ trailGeo.setDrawRange(0,trailCount*2);trailGeo.attributes.position.needsUpdate=true;trailGeo.attributes.color.needsUpdate=true}
+function makeWave(pos,size,energy){const m=shellMaterial(0xff8d3e,.8);const mesh=new THREE.Mesh(sphereGeo,m);mesh.position.copy(pos);scene.add(mesh);waves.push({mesh,age:0,life:1.1+Math.min(1.4,energy*.15),size,rate:2.5+Math.min(5,energy)});if(waves.length>12){const old=waves.shift();scene.remove(old.mesh);old.mesh.material.dispose()}}
+function updateWaves(dt){for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.age+=dt;if(w.age>=w.life){scene.remove(w.mesh);w.mesh.material.dispose();waves.splice(i,1);continue}w.mesh.scale.setScalar(w.size+w.age*w.rate);w.mesh.material.uniforms.uOpacity.value=.9*(1-w.age/w.life)**2}}
+
+// ---------- flowing particle impacts ----------
+// Every grain follows an individual continuous GPU path from a source
+// planet into the molten remnant or a large fragment. Macro-worlds still
+// carry the actual mass, momentum, and gravitational interactions.
+const softImpacts=[];
+const softGrainVS=`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${grainCommon}
+uniform sampler2D uSourceMap,uSourceMixMap,uDestMap,uDestMixMap;
+uniform vec3 uSourceCenter,uSourceImpact,uAxis;
+uniform vec4 uSourceQuat,uSourceStyle;
+uniform float uSourceRadius,uSourceMix,uDestMix,uProgress,uTime,uSourceHeat,uDestCount,uKind;
+uniform vec4 uDestCenter[4],uDestQuat[4],uDestStyle[4];
+uniform vec3 uDestImpact[4];
+void main(){
+ float r=length(position),p=uProgress;vec3 d=normalize(position);
+ int k=0;for(int i=0;i<3;i++){if(float(i+1)<uDestCount&&grainSample.z>uDestStyle[i].w)k=i+1;}
+ vec4 dest=uDestCenter[k],style=uDestStyle[k],qa=uSourceQuat,qb=uDestQuat[k];
+ vec3 endImpact=uDestImpact[k];vec4 a=texture2D(uSourceMap,grainSample.xy),b=a,c=texture2D(uDestMap,grainSample.xy),e=c;
+ if(uSourceMix>.001)b=texture2D(uSourceMixMap,grainSample.xy);
+ if(uDestMix>.001)e=texture2D(uDestMixMap,grainSample.xy);
+ float flow=smoothstep(uKind>1.5?.16:.03,.93,p),settle=smoothstep(.62,1.0,p);
+ // Interpolate the local orientation without collapsing the point volume.
+ if(dot(qa,qb)<0.0)qb=-qb;vec4 q=normalize(mix(qa,qb,flow));
+ float sourceR=uSourceRadius*grainRadius(d,a.a,uSourceImpact,uSourceStyle.x,uSourceStyle.y,uSourceStyle.z,uTime);
+ float endR=dest.w*grainRadius(d,c.a,endImpact,style.x,style.y,style.z,uTime);
+ vec3 n=rotateGrain(q,d),local=n*r*mix(sourceR,endR,flow);
+ float compression=sin(3.14159265*clamp(p/.36,0.0,1.0)),axial=dot(local,uAxis);
+ local+=uAxis*axial*(-.38*compression)+(local-uAxis*axial)*(.31*compression);
+ float wave=sin(3.14159265*p),phase=grainSample.z*6.2831853;
+ local+=cross(uAxis,local)*(.42*wave*sin(p*7.0+phase));
+ local+=n*mix(uSourceRadius,dest.w,flow)*wave*(.11*sin(p*24.0+d.y*9.0+phase)+.07*sin(p*12.0+d.x*14.0));
+ vec3 center=mix(uSourceCenter,dest.xyz,flow);
+ vec4 w=modelMatrix*vec4(center+local,1.0);
+ vec3 col=mix(grainPalette(a,b,uSourceMix),grainPalette(c,e,uDestMix),settle);
+ float damage=mix(uSourceStyle.w,.65,flow),heat=max(uSourceHeat*(1.0-p),1.2*wave);
+ vGrainColor=shadeGrain(col,d,n,w.xyz,r,mix(a.a,c.a,flow),damage,heat,mix(uSourceStyle.x,style.x,flow),normalize(mix(uSourceImpact,endImpact,flow)+vec3(.00001,0.0,0.0)));
+ vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;vGrainSize=clamp(uPixels*uPointFactor*mix(uSourceRadius,dest.w,flow)/max(.02,-mv.z),1.15,13.0);gl_PointSize=vGrainSize;
+ #include <logdepthbuf_vertex>
+}`;
+function captureSoftSource(b){const u=b.mesh.material.uniforms;return {pos:b.pos.clone(),radius:b.radius,type:b.type,mass:b.mass,seed:u.uSeed.value,quat:b.mesh.quaternion.clone(),impact:u.uImpact.value.clone(),shape:b.shape,deform:b.deform,remnant:b.remnant,damage:b.damage,heat:b.heat,map:u.uSurface.value,mixMap:u.uMixSurface.value,mix:u.uMixAmount.value}}
+function softCenter(s){let mass=0;const out=new THREE.Vector3();for(const b of s.results)if(bodies.includes(b)){mass+=b.mass;out.addScaledVector(b.pos,b.mass)}return mass>0?out.multiplyScalar(1/mass):s.origin.clone().addScaledVector(s.velocity,simTime-s.start)}
+function softCloud(s,source,index){
+ const dest=s.kind==='graze'?s.results[index]:s.results[0],du=dest.mesh.material.uniforms;
+ const centers=Array.from({length:4},()=>new THREE.Vector4(0,0,0,1)),quats=Array.from({length:4},()=>new THREE.Vector4(0,0,0,1)),styles=Array.from({length:4},()=>new THREE.Vector4(0,0,0,1)),axes=Array.from({length:4},()=>new THREE.Vector3(1,0,0));
+ const mat=new THREE.ShaderMaterial({uniforms:{
+  uPixels:particlePixels,uPointFactor:{value:6.4/Math.sqrt(PARTICLES_PER_WORLD)},
+  uSourceMap:{value:source.map},uSourceMixMap:{value:source.mixMap},uDestMap:{value:du.uSurface.value},uDestMixMap:{value:du.uMixSurface.value},
+  uSourceCenter:{value:source.pos.clone().sub(s.origin)},uSourceRadius:{value:source.radius},
+  uSourceQuat:{value:new THREE.Vector4(source.quat.x,source.quat.y,source.quat.z,source.quat.w)},uSourceImpact:{value:source.impact},
+  uSourceStyle:{value:new THREE.Vector4(source.shape,source.remnant?1:0,source.deform,source.damage)},uSourceHeat:{value:source.heat},
+  uSourceMix:{value:source.mix},uDestMix:{value:du.uMixAmount.value},uAxis:{value:s.axis},
+  uProgress:{value:0},uTime:{value:simTime},uKind:{value:s.kind==='graze'?0:s.kind==='merge'?1:2},
+  uDestCount:{value:s.kind==='graze'?1:s.results.length},uDestCenter:{value:centers},uDestQuat:{value:quats},uDestStyle:{value:styles},uDestImpact:{value:axes}
+ },vertexShader:softGrainVS,fragmentShader:grainFS});
+ const cloud=makeGrains(mat);cloud.sourceIndex=index;s.mesh.add(cloud);return cloud;
+}
+function beginSoftImpact(a,b,results,kind,cm,axis,ratio){
+ if(!results.length)return;const mesh=new THREE.Group();scene.add(mesh);
+ const s={a,b,results,kind,axis:axis.clone(),origin:cm.p.clone(),velocity:cm.v.clone(),start:simTime,life:kind==='graze'?2.2:kind==='split'?3.4:3.7,mesh,clouds:[]};
+ s.clouds.push(softCloud(s,a,0),softCloud(s,b,1));
+ for(const body of results){body.softVisual=s;body.mesh.visible=false;body.ignoreUntil=Math.max(body.ignoreUntil,simTime+s.life)}
+ softImpacts.push(s);$('status').innerHTML='<strong>PARTICLE IMPACT!</strong> '+(kind==='merge'?'Millions of grains are flowing together.':kind==='graze'?'The particle worlds squash and stretch.':'The grains are flowing into gravitational fragments.');updateSoftImpacts(performance.now());
+}
+function finishSoft(s){scene.remove(s.mesh);for(const cloud of s.clouds)cloud.material.dispose();for(let i=0;i<s.results.length;i++){const b=s.results[i];if(b.softVisual===s){b.softVisual=null;const dir=s.axis.clone().multiplyScalar(s.kind==='merge'||i%2?-1:1);b.mesh.material.uniforms.uImpact.value.copy(dir).applyQuaternion(b.mesh.quaternion.clone().invert()).normalize();b.mesh.visible=true}}previewDirty=true}
+function finishSoftEarly(s){const i=softImpacts.indexOf(s);if(i<0)return;finishSoft(s);softImpacts.splice(i,1);for(const b of s.results)b.ignoreUntil=Math.min(b.ignoreUntil,simTime)}
+function clearSoft(){for(const s of softImpacts)finishSoft(s);softImpacts.length=0}
+function updateSoftImpacts(now){
+ for(let i=softImpacts.length-1;i>=0;i--){
+  const s=softImpacts[i],p=clamp((simTime-s.start)/s.life,0,1);
+  if(p>=1){finishSoft(s);softImpacts.splice(i,1);if(!softImpacts.length&&lastImpact)$('status').innerHTML='<strong>'+lastImpact.name+'</strong> — The damaged worlds retain their new shapes.';continue}
+  const center=softCenter(s);s.mesh.position.copy(center);
+  for(const cloud of s.clouds){
+   const u=cloud.material.uniforms,results=s.kind==='graze'?[s.results[cloud.sourceIndex]]:s.results,total=results.reduce((sum,b)=>sum+b.mass,0);let cumulative=0;
+   u.uProgress.value=p;u.uTime.value=simTime;
+   for(let k=0;k<results.length;k++){
+    const b=results[k],q=b.mesh.quaternion;cumulative+=b.mass/total;
+    u.uDestCenter.value[k].set(b.pos.x-center.x,b.pos.y-center.y,b.pos.z-center.z,b.radius);
+    u.uDestQuat.value[k].set(q.x,q.y,q.z,q.w);
+    u.uDestStyle.value[k].set(b.shape,b.remnant?1:0,b.deform,cumulative);
+    u.uDestImpact.value[k].copy(b.mesh.material.uniforms.uImpact.value);
+   }
+  }
+ }
+}
+function ejectaBasis(axis){const n=axis.clone().normalize(),side=new THREE.Vector3().crossVectors(n,Math.abs(n.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0)).normalize();return{n,side,up:new THREE.Vector3().crossVectors(n,side).normalize()}}
+function ejectaDirection(basis){
+ // Most material blasts sideways from the compressed contact plane; some
+ // faster fragments escape forwards and backwards to make a broad spray.
+ const r=random(),az=random()*Math.PI*2,along=r<.72?(random()-.5)*1.0:(random()*2-1),side=Math.sqrt(Math.max(0,1-along*along));
+ return basis.side.clone().multiplyScalar(Math.cos(az)*side).addScaledVector(basis.up,Math.sin(az)*side).addScaledVector(basis.n,along);
+}
+function sprayDust({source,vel,basis,speed,spread,type,count}){
+ const n=Math.min(count,MAX_DUST-dust.length),natural=new THREE.Color(types[type].color),hot=new THREE.Color(0xffad4d),white=new THREE.Color(0xffe3b0);
+ for(let i=0;i<n;i++){
+  const dir=ejectaDirection(basis),delay=Math.pow(random(),1.9)*.68,fast=.6+Math.pow(random(),.63)*2.4,birth=simTime+delay;
+  const p=source.clone().addScaledVector(dir,spread*(.28+random()*.67)).addScaledVector(vel,delay),v=vel.clone().addScaledVector(dir,speed*fast);
+  const color=natural.clone().lerp(hot,.55+random()*.45).lerp(white,random()*.55);
+  dust.push({pos:p,vel:v,color,birth,active:false,grace:birth+.48,life:1.6+random()*2.9,size:.018+Math.pow(random(),2)*.055});
+ }
+}
+function eject({mass,pos,contact,vel,axis,speed,spread,type,count=900,energy=Infinity}){
+ const source=contact||pos,basis=ejectaBasis(axis),n=Math.min(count,MAX_DEBRIS-debris.length),samples=[];let sum=0;
+ if(mass>1e-8&&n>0){
+  for(let i=0;i<n;i++){
+   const dir=ejectaDirection(basis),fast=.28+Math.pow(random(),1.45)*2.1,w=(.2+random()**3*2)/(0.7+fast*.85);
+   samples.push({dir,w,rel:dir.clone().multiplyScalar(speed*fast)});sum+=w;
+  }
+  // Balance the relative ejecta momentum and limit its energy budget to a
+  // fraction of the kinetic energy available from the collision.
+  const mean=new THREE.Vector3();for(const s of samples)mean.addScaledVector(s.rel,s.w/sum);
+  let kinetic=0;for(const s of samples){s.rel.sub(mean);kinetic+=.5*mass*s.w/sum*s.rel.lengthSq()}
+  const factor=kinetic>0?Math.min(1,Math.sqrt(Math.max(0,energy*.56)/kinetic)):1;
+  for(const s of samples){const m=mass*s.w/sum,r=radiusOf(m,types[type].density),delay=Math.pow(random(),1.7)*.58,birth=simTime+delay;
+   const origin=source.clone().addScaledVector(s.dir,spread*(.32+random()*.72)).addScaledVector(vel,delay),velocity=vel.clone().addScaledVector(s.rel,factor);
+   debris.push({mass:m,pos:origin,vel:velocity,color:new THREE.Color(types[type].color),visual:clamp(r,.018,.23),radius:r,heat:.75+random()*.85,spin:(random()-.5)*5,rx:random()*6,ry:random()*6,rz:random()*6,birth,active:false,grace:birth+.46+Math.min(.75,spread/(speed+.3)*.4)});
+  }
+  speed*=Math.max(.45,factor);
+ }
+ if(energy>0)sprayDust({source,vel,basis,speed,spread,type,count:Math.min(MAX_DUST,Math.round(count*1.55))});
+}
+
+// Symplectic velocity-Verlet integration of the actual mutual gravity of the
+// large bodies; small debris feels that gravity and can fall back onto them.
+const tmp=new THREE.Vector3(), normal=new THREE.Vector3();
+function gravity(){for(const b of bodies)b.acc.set(0,0,0);for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j];tmp.subVectors(b.pos,a.pos);const soft=Math.max(.015,.075*(a.radius+b.radius)),r2=tmp.lengthSq()+soft*soft,k=G/(r2*Math.sqrt(r2));a.acc.addScaledVector(tmp,b.mass*k);b.acc.addScaledVector(tmp,-a.mass*k)}}
+function markImpact(b,dir,heat,damage,deform){b.heat=Math.max(b.heat,heat);b.damage=clamp(b.damage+damage,0,1);b.deform=Math.max(b.deform,deform);b.shape=clamp(Math.max(b.shape,deform*1.65+b.damage*.30),0,.95);const u=b.mesh.material.uniforms;u.uImpact.value.copy(dir).applyQuaternion(b.mesh.quaternion.clone().invert()).normalize();u.uShape.value=b.shape;b.spin.addScaledVector(unitVector(),.12+deform*.25)}
+function preserveMergedSurface(b,a,c){const primary=a.mass>=c.mass?a:c,secondary=a.mass>=c.mass?c:a,u=b.mesh.material.uniforms;b.remnant=true;b.shape=Math.max(b.shape,.62);u.uShape.value=b.shape;u.uRemnant.value=1;u.uSeed.value=primary.seed;u.uSurface.value=planetAtlas(types[primary.type].index,primary.seed);u.uMixKind.value=types[secondary.type].index;u.uMixSeed.value=secondary.seed;u.uMixSurface.value=planetAtlas(types[secondary.type].index,secondary.seed);u.uMixAmount.value=secondary.mass/(primary.mass+secondary.mass)}
+function showImpact(name,desc,velocity,joules){lastImpact={name,desc,velocity,joules};$('outcome').textContent=name;$('description').textContent=desc;$('impactRead').textContent=(velocity*VELOCITY_KMS).toFixed(1)+' km/s';$('energyRead').textContent=joules.toExponential(2)+' J';$('status').innerHTML='<strong>IMPACT!</strong> '+name;}
+function resolveImpact(a,b){
+ const sourceA=captureSoftSource(a),sourceB=captureSoftSource(b);
+ const n=normal.subVectors(b.pos,a.pos).normalize().clone();if(n.lengthSq()<.5)n.set(1,0,0);
+ const rel=b.vel.clone().sub(a.vel),v=rel.length(),closing=-rel.dot(n),oblique=clamp(1-Math.max(0,closing)/Math.max(v,.0001),0,1);
+ const cm=centerOfMass(a,b),mu=a.mass*b.mass/cm.m,ke=.5*mu*v*v,escape=Math.sqrt(2*G*cm.m/Math.max(.05,a.radius+b.radius));
+ const binding=.6*G*(a.mass*a.mass/a.radius+b.mass*b.mass/b.radius),ratio=ke/Math.max(1e-8,binding),contact=a.pos.clone().addScaledVector(n,a.radius);
+ const dominant=a.mass>=b.mass?a.type:b.type;const available=MAX_DEBRIS-debris.length;impactCount++;let results=[];
+ makeWave(contact,Math.min(a.radius,b.radius)*.16,ratio);
+ if(oblique>.50 && v>escape*.92 && ratio<3.8){
+   // A grazing collision sends both surviving planets off their original paths.
+   const restitution=clamp(.18+oblique*.28,.18,.48),impulse=(1+restitution)*Math.max(closing,0)/(1/a.mass+1/b.mass);
+   a.vel.addScaledVector(n,-impulse/a.mass);b.vel.addScaledVector(n,impulse/b.mass);
+   const f=available>=12?clamp(.025+ratio*.055,.025,.22):0,e=(a.mass+b.mass)*f;a.mass*=1-f;b.mass*=1-f;setRadius(a);setRadius(b);
+   const overlap=a.radius+b.radius-a.pos.distanceTo(b.pos)+.032;if(overlap>0){a.pos.addScaledVector(n,-overlap*b.mass/(a.mass+b.mass));b.pos.addScaledVector(n,overlap*a.mass/(a.mass+b.mass))}
+   const tangent=rel.clone().addScaledVector(n,-rel.dot(n));if(tangent.lengthSq()>0){const spinAxis=new THREE.Vector3().crossVectors(n,tangent).normalize();a.spin.addScaledVector(spinAxis,.25*oblique);b.spin.addScaledVector(spinAxis,-.25*oblique)}
+   markImpact(a,n,clamp(ratio,.25,1.8),.30,.22);markImpact(b,n.clone().negate(),clamp(ratio,.25,1.8),.30,.22);a.ignoreUntil=b.ignoreUntil=simTime+.12;
+   eject({mass:e,pos:contact,contact,vel:cm.v,axis:n,speed:Math.max(.35,v*.82),spread:.25+Math.min(a.radius,b.radius)*.85,type:dominant,count:900,energy:ke*(1-oblique*.55)});
+   showImpact('Glancing hit','Both worlds survive, but material is stripped away and their paths and spin change.',v,ke*ENERGY_J);
+   results=[a,b];
+   beginSoftImpact(sourceA,sourceB,[a,b],'graze',cm,n,ratio);
+ }else{
+   const violent=ratio>1.45 && v>escape*1.18, f=available>=12?clamp(.022+ratio*.115+(violent?.12:0),.025,violent?.68:.32):0,e=cm.m*f;
+   const remaining=cm.m-e,heat=clamp(.32+ratio*.75,.32,2.8),damage=clamp(Math.max(.2+ratio*.25,(a.damage*a.mass+b.damage*b.mass)/cm.m+.14),.2,.97),spin=new THREE.Vector3().crossVectors(n,rel).normalize();
+   removeBody(a);removeBody(b);
+   if(violent && remaining>.055 && bodies.length<MAX_BODIES-3){
+     // Energy exceeds the approximate binding energy. Make a largest remnant
+     // and several gravitationally interacting fragments instead of one sphere.
+     const f1=clamp(.72-ratio*.06,.38,.64),parts=[f1,(1-f1)*.53,(1-f1)*.30,(1-f1)*.17],mean=new THREE.Vector3(),pm=new THREE.Vector3(),fragments=[];
+     // A separated tetrahedral arrangement prevents the new large fragments
+     // from starting inside each other and colliding a second time immediately.
+     const twist=new THREE.Quaternion().setFromAxisAngle(unitVector(),random()*Math.PI*2),dirs=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(a=>new THREE.Vector3(...a).normalize().applyQuaternion(twist));
+     const spread=radiusOf(remaining,types[dominant].density)*1.08;
+     for(let i=0;i<parts.length;i++){const d=dirs[i];mean.addScaledVector(d,parts[i]);pm.addScaledVector(d,parts[i])}
+     for(let i=0;i<parts.length;i++){const d=dirs[i],p=cm.p.clone().addScaledVector(d.clone().sub(pm),spread*1.4),vel=cm.v.clone().addScaledVector(d.clone().sub(mean),Math.max(.2,v*.35));const frag=addBody({type:dominant,mass:remaining*parts[i],pos:p,vel,heat,damage,cooldown:.3});markImpact(frag,d,heat,.15,.32);preserveMergedSurface(frag,sourceA,sourceB);fragments.push(frag)}
+     eject({mass:e,pos:cm.p,contact,vel:cm.v,axis:n,speed:Math.max(.7,v*.9),spread:spread*1.3,type:dominant,count:2100,energy:ke});
+     showImpact('Catastrophic disruption','The impact has enough energy to break the worlds apart. The largest remnants still attract the debris.',v,ke*ENERGY_J);
+     results=fragments;
+     beginSoftImpact(sourceA,sourceB,fragments,'split',cm,n,ratio);
+   }else{
+     const rem=addBody({type:dominant,mass:remaining,pos:cm.p,vel:cm.v,heat,damage,cooldown:.15});rem.spin.addScaledVector(spin,.35*oblique);markImpact(rem,n.clone().negate(),heat,.13,.34);preserveMergedSurface(rem,sourceA,sourceB);
+     eject({mass:e,pos:cm.p,contact,vel:cm.v,axis:n,speed:Math.max(.3,v*.75),spread:rem.radius,type:dominant,count:Math.min(1650,Math.round(780+ratio*330)),energy:ke});
+     showImpact(ratio>.7?'Violent merger':'Planet merger',ratio>.7?'The cores combine while hot rock and gas are expelled into orbit.':'Gravity holds the worlds together and most of their mass forms one larger planet.',v,ke*ENERGY_J);
+     results=[rem];
+     beginSoftImpact(sourceA,sourceB,[rem],'merge',cm,n,ratio);
+   }
+ }
+ recordImpact(a,b,results);
+}
+function collideBodies(){for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j];if(a.softVisual&&a.softVisual===b.softVisual)continue;if((!a.softVisual&&simTime<a.ignoreUntil)||(!b.softVisual&&simTime<b.ignoreUntil))continue;const dist=a.pos.distanceTo(b.pos),reach=a.radius+b.radius;if(dist>=reach)continue;
+ // Separate bodies already moving apart without generating a second impact
+ // or a second spray of debris from the same brief overlap.
+ const n=new THREE.Vector3().subVectors(b.pos,a.pos);if(dist>1e-6)n.divideScalar(dist);else n.set(1,0,0);
+ if(b.vel.clone().sub(a.vel).dot(n)>0.0001){const push=reach-dist+.001,total=a.mass+b.mass;a.pos.addScaledVector(n,-push*b.mass/total);b.pos.addScaledVector(n,push*a.mass/total);continue}
+ // A new incoming planet can hit a remnant while it is still molten. Finish
+ // that visual effect and immediately start the new collision instead of
+ // letting the incoming planet pass through the temporarily hidden body.
+ if(a.softVisual)finishSoftEarly(a.softVisual);if(b.softVisual)finishSoftEarly(b.softVisual);
+ resolveImpact(a,b);return}}
+function stepDebris(dt){for(let i=debris.length-1;i>=0;i--){const p=debris[i];if(simTime<p.birth)continue;p.active=true;let captured=false;for(const b of bodies){tmp.subVectors(b.pos,p.pos);const d2=tmp.lengthSq();if(simTime>p.grace && d2<(b.radius+p.radius*.2)**2){const m=b.mass+p.mass;b.vel.multiplyScalar(b.mass/m).addScaledVector(p.vel,p.mass/m);b.mass=m;setRadius(b);b.heat=Math.max(b.heat,p.heat*.12);debris[i]=debris[debris.length-1];debris.pop();captured=true;break}const soft=Math.max(.025,b.radius*.11),q=d2+soft*soft;p.vel.addScaledVector(tmp,G*b.mass*dt/(q*Math.sqrt(q)))}if(!captured){p.pos.addScaledVector(p.vel,dt);p.heat*=Math.exp(-dt*.36)}}}
+function stepDust(dt){for(let i=dust.length-1;i>=0;i--){const p=dust[i];if(simTime<p.birth)continue;p.active=true;if(simTime-p.birth>p.life){dust[i]=dust[dust.length-1];dust.pop();continue}let captured=false;for(let j=0;j<Math.min(6,bodies.length);j++){const b=bodies[j];tmp.subVectors(b.pos,p.pos);const d2=tmp.lengthSq();if(simTime>p.grace&&d2<b.radius*b.radius){captured=true;break}const soft=Math.max(.035,b.radius*.13),q=d2+soft*soft;p.vel.addScaledVector(tmp,G*b.mass*dt/(q*Math.sqrt(q)))}if(captured){dust[i]=dust[dust.length-1];dust.pop();continue}p.pos.addScaledVector(p.vel,dt)}}
+function checkFlyby(){for(const [id,f] of incoming){const shot=bodies.find(b=>b.id===id);if(!shot){incoming.delete(id);continue}let target=bodies.find(b=>b.id===f.targetId);if(!target||target===shot){target=mainTarget();if(!target||target===shot){incoming.delete(id);continue}f.targetId=target.id;f.closest=Infinity}
+ const rel=shot.pos.clone().sub(target.pos),d=rel.length(),v=shot.vel.clone().sub(target.vel);f.closest=Math.min(f.closest,d);if(simTime-f.start>1 && v.dot(rel)>0 && d>f.closest+.4 && d>(shot.radius+target.radius)*2.0){const bound=.5*v.lengthSq()-G*(shot.mass+target.mass)/d<0;incoming.delete(id);if(!softImpacts.length){$('outcome').textContent=bound?'Gravitational capture':'Close flyby';$('description').textContent=bound?'The worlds missed and are now gravitationally bound. Watch them orbit or meet again.':'A planet passed without touching. Other incoming planets can still collide.';$('status').innerHTML='<strong>'+ (bound?'Orbital capture!':'Flyby!') +'</strong> '+(incoming.size?incoming.size+' other planet'+(incoming.size===1?'':'s')+' incoming.':'No surface impact.')}previewDirty=true}}}
+function advance(dt){simTime+=dt;gravity();for(const b of bodies){b.vel.addScaledVector(b.acc,dt*.5);b.pos.addScaledVector(b.vel,dt)}gravity();for(const b of bodies){b.vel.addScaledVector(b.acc,dt*.5);const w=b.spin.length();if(w>.0001)b.mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(b.spin.clone().multiplyScalar(1/w),w*dt));b.heat*=Math.exp(-dt*.046);b.deform*=Math.exp(-dt*.55)}collideBodies();checkFlyby();stepDebris(dt);dustAccumulator+=dt;if(dustAccumulator>=STEP*3){stepDust(dustAccumulator);dustAccumulator=0}updateWaves(dt)}
+
+// Aim preview uses a short two-body forecast, and launching uses those same initial conditions.
+const ghost=new THREE.Mesh(sphereGeo,new THREE.MeshBasicMaterial({color:0x85dfff,wireframe:true,transparent:true,opacity:.19}));ghost.visible=false;scene.add(ghost);
+let previewPath=null,previewTargetId=null,previewTargetPos=new THREE.Vector3(),previewTargetRadius=0;const previewMat=new THREE.LineDashedMaterial({color:0x6edfff,transparent:true,opacity:.6,dashSize:.23,gapSize:.13});
+function shotSettings(){const type=$('shotType').value,radius=+$('shotSize').value,speed=+$('speed').value/VELOCITY_KMS,offset=+$('offset').value/100;return{type,radius,speed,offset,mass:radius**3*types[type].density}}
+function launchGeometry(){const t=mainTarget();if(!t)return null;const shot=shotSettings(),base=Math.max(9,5.2*(t.radius+shot.radius)),pos=new THREE.Vector3();let distance=base;
+ // Every new shot starts in clear space, farther back along its trajectory if
+ // another planet has not yet moved out of the way.
+ const vel=t.vel.clone().add(new THREE.Vector3(shot.speed,0,0));
+ for(let i=0;i<MAX_BODIES*2;i++){pos.copy(t.pos).add(new THREE.Vector3(-distance,shot.offset*(t.radius+shot.radius),0));const blocked=bodies.find(b=>b!==t&&b.pos.distanceToSquared(pos)<(b.radius+shot.radius+.45)**2);if(!blocked)return {target:t,...shot,pos,vel};distance+=Math.max(1,blocked.radius+shot.radius+.65)}return null}
+function clearPreview(){if(previewPath){scene.remove(previewPath);previewPath.geometry.dispose();previewPath=null}ghost.visible=false}
+function refreshPreview(){previewDirty=false;clearPreview();if(bodies.length>=MAX_BODIES)return;const s=launchGeometry();if(!s)return;previewTargetId=s.target.id;previewTargetPos.copy(s.target.pos);previewTargetRadius=s.target.radius;ghost.position.copy(s.pos);ghost.scale.setScalar(s.radius);ghost.material.color.set(types[s.type].color);ghost.visible=true;const rel=s.pos.clone().sub(s.target.pos),v=s.vel.clone().sub(s.target.vel),pts=[],startDist=rel.length(),steps=Math.min(1200,Math.max(240,Math.ceil(startDist/Math.max(.25,s.speed)/.055)*2));for(let i=0;i<steps;i++){pts.push(rel.clone().add(s.target.pos));const dist=rel.length(),soft=.05*(s.radius+s.target.radius),q=dist*dist+soft*soft;if(dist<s.radius+s.target.radius)break;v.addScaledVector(rel,-G*(s.target.mass+s.mass)*.055/(q*Math.sqrt(q)));rel.addScaledVector(v,.055);if(dist>Math.max(36,startDist*1.25)&&v.dot(rel)>0)break}if(pts.length>1){previewPath=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),previewMat);previewPath.computeLineDistances();scene.add(previewPath)}}
+function clearWorld(){clearSoft();for(const b of [...bodies])removeBody(b);clearAtlases();debris=[];dust=[];for(const w of waves){scene.remove(w.mesh);w.mesh.material.dispose()}waves=[];rocks.count=0;ejectaGritGeo.instanceCount=0;dustGeo.setDrawRange(0,0);trailGeo.setDrawRange(0,0);incoming.clear();primaryTargetId=null;impactCount=0;lastImpact=null;simTime=0;accumulator=0;dustAccumulator=0;clearPreview()}
+function focusCamera(){const t=mainTarget(),p=t?t.pos:new THREE.Vector3(),r=t?t.radius:1;controls.target.copy(p).add(new THREE.Vector3(-r*2,0,0));camera.position.copy(p).add(new THREE.Vector3(4.5+r*1.5,7.6*r,23*r));controls.update()}
+function spawnTarget(){clearWorld();primaryTargetId=addBody({type:$('targetType').value,radius:+$('targetSize').value}).id;paused=false;$('pause').textContent='Ⅱ Pause';$('outcome').textContent='Ready to launch';$('description').textContent='Aim the incoming planet and press Launch. You can launch several at once.';$('impactRead').textContent='—';$('energyRead').textContent='—';$('status').innerHTML='Your target is ready. <strong>Launch a planet!</strong>';focusCamera();previewDirty=true;updateStats()}
+function launchPlanet(){if(bodies.length>=MAX_BODIES){$('status').textContent='Too many large bodies. Reset to make room.';return}const s=launchGeometry();if(!s){$('status').textContent='Wait for clear space before launching another planet.';return}const b=addBody({type:s.type,radius:s.radius,pos:s.pos,vel:s.vel});incoming.set(b.id,{targetId:s.target.id,closest:b.pos.distanceTo(s.target.pos),start:simTime});previewDirty=true;$('status').innerHTML='<strong>'+incoming.size+' planet'+(incoming.size===1?'':'s')+' '+(paused?'ready to launch':'incoming')+'!</strong> '+(paused?'Press Resume when you’re ready.':'Launch another whenever you like.');if(!softImpacts.length){$('outcome').textContent=paused?'Paused launch setup':'Approaching';$('description').textContent='Every incoming planet has its own gravity and can hit the target or the other planets.'}updateStats()}
+function formatMass(m){return (m>=10?m.toFixed(1):m.toFixed(3).replace(/0+$/,'').replace(/\.$/,''))+' M⊕'}
+function updateStats(){$('bodiesRead').textContent=bodies.length;$('incomingRead').textContent=incoming.size;$('particleRead').textContent=renderedGrains.toLocaleString();$('debrisRead').textContent=debris.length.toLocaleString();$('dustRead').textContent=dust.filter(p=>p.active).length.toLocaleString();$('massRead').textContent=formatMass(totalMass());const min=simTime*10;$('elapsed').textContent=min>=60?(min/60).toFixed(1)+' hr':min.toFixed(1)+' min'}
+function syncReadouts(){$('targetRead').textContent=(+$('targetSize').value).toFixed(2)+'× Earth';$('shotRead').textContent=(+$('shotSize').value).toFixed(2)+'× Earth';$('speedRead').textContent=$('speed').value+' km/s';const b=+$('offset').value;$('offsetRead').textContent=b===0?'0% · Head-on':Math.abs(b)+'% '+(b<0?'below':'above');previewDirty=true}
+$('targetType').addEventListener('change',()=>{$('targetSize').value=types[$('targetType').value].size;syncReadouts()});$('shotType').addEventListener('change',()=>{$('shotSize').value=types[$('shotType').value].size;syncReadouts()});for(const id of ['targetSize','shotSize','speed','offset'])$(id).addEventListener('input',syncReadouts);$('spawn').addEventListener('click',spawnTarget);$('launch').addEventListener('click',launchPlanet);$('reset').addEventListener('click',spawnTarget);$('focus').addEventListener('click',focusCamera);$('recenter').addEventListener('click',focusCamera);$('timeRate').addEventListener('change',()=>{rate=+$('timeRate').value});$('toggleControls').addEventListener('click',()=>$('controls').classList.toggle('closed'));
+function togglePause(){paused=!paused;$('pause').textContent=paused?'▶ Resume':'Ⅱ Pause'}$('pause').addEventListener('click',togglePause);$('step').addEventListener('click',()=>{if(!paused)togglePause();for(let i=0;i<12;i++)advance(STEP)});
+addEventListener('keydown',e=>{if(e.target.matches?.('input,select,button'))return;if(e.code==='Space'){e.preventDefault();togglePause()}if(e.code==='KeyL'&&!e.repeat)launchPlanet()});
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();dustMat.uniforms.uPixels.value=particlePixels.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360))}addEventListener('resize',resize);resize();
+function frame(now){requestAnimationFrame(frame);const frameMs=Math.max(0,now-lastTime),real=Math.min(.06,frameMs/1000);lastTime=now;if(!paused){accumulator+=real*rate;let steps=0;while(accumulator>=STEP&&steps<65){advance(STEP);accumulator-=STEP;steps++}if(steps>=65)accumulator=Math.min(accumulator,STEP)}
+ for(const b of bodies){b.mesh.position.copy(b.pos);b.mesh.scale.setScalar(b.radius);const u=b.mesh.material.uniforms;u.uWorldRadius.value=b.radius;u.uTime.value=simTime;u.uHeat.value=b.heat;u.uDamage.value=b.damage;u.uDeform.value=b.deform;u.uShape.value=b.shape;u.uRemnant.value=b.remnant?1:0;if(b.atm){b.atm.material.uniforms.uOpacity.value=types[b.type].atmosphere*.6*Math.max(0,1-b.damage*.8-b.shape*.95);b.atm.visible=b.shape<.65&&b.damage<.85}}updateSoftImpacts(now);updateDebrisMeshes();if(frameNo%12===0){const t=mainTarget();if(t&&(incoming.size>0||t.id!==previewTargetId||t.pos.distanceTo(previewTargetPos)>.08||Math.abs(t.radius-previewTargetRadius)>.025))previewDirty=true}if(previewDirty)refreshPreview();controls.update();updateParticleDetail(frameMs);renderer.render(scene,camera);if(frameNo++%12===0){updateStats();trimAtlases()}}
+syncReadouts();spawnTarget();$('loading').classList.add('hidden');requestAnimationFrame(frame);
+</script>
+</body>
+</html>
