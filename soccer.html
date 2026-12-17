@@ -144,6 +144,7 @@
       } }
     </script>
 
+    <script src="game-saves.js"></script>
     <script type="module">
       // =====================================================================
       //  CORAL CUP SOCCER - an 11 vs 11 soccer match (made by Parker with Claude)
@@ -1527,6 +1528,51 @@
       }
       function loop(now) { requestAnimationFrame(loop); frame(now); }
       requestAnimationFrame(loop);
+
+      const soccerPhases = ["play", "restart", "kickoff", "goal", "half"];
+      const soccerPlayerFields = ["x", "z", "vx", "vz", "h", "cool", "stun", "recv", "dive", "hold", "lunge", "dance", "armsUp", "saveCool", "sprint"];
+      const soccerRef = p => p ? players.indexOf(p) : -1;
+      function captureSoccer() {
+        return {
+          phase: state === "paused" ? pausedFrom : state, kitPick, diffName, halfLen, half, clockT, stateT, kickTeam, protect, camMode,
+          scores: teams.map(t => t.score), players: players.map(p => Object.fromEntries(soccerPlayerFields.map(k => [k, p[k]]))),
+          ballPos: ball.pos.toArray(), ballVel: ball.vel.toArray(), owner: soccerRef(ball.owner), last: soccerRef(ball.last),
+          user: soccerRef(user), scorer: soccerRef(lastScorer), outPending,
+          restartInfo: restartInfo && { ...restartInfo, taker: soccerRef(restartInfo.taker) },
+        };
+      }
+      function restoreSoccer(s) {
+        if (!KITS[s.kitPick] || !DIFF[s.diffName] || !soccerPhases.includes(s.phase)
+          || s.players?.length !== 2 * FORM.length || !Array.isArray(s.ballPos) || !Array.isArray(s.ballVel)) throw new Error("Invalid match save");
+        ({ kitPick, diffName, halfLen } = s);
+        restartSoccer();
+        ({ half, clockT, stateT, kickTeam, protect, camMode, outPending } = s);
+        s.scores.forEach((score, i) => teams[i].score = score);
+        s.players.forEach((p, i) => Object.assign(players[i], p));
+        ball.pos.fromArray(s.ballPos);
+        ball.vel.fromArray(s.ballVel);
+        ball.prevX = ball.pos.x;
+        ball.owner = players[s.owner] || null;
+        ball.last = players[s.last] || null;
+        user = players[s.user] || teams[0].players[9];
+        lastScorer = players[s.scorer] || null;
+        restartInfo = s.restartInfo && { ...s.restartInfo, taker: players[s.restartInfo.taker] };
+        state = s.phase;
+        $("banner").classList.remove("show");
+        bannerT = 0;
+        updateScore();
+      }
+      function restartSoccer() {
+        $("pause").classList.add("hidden");
+        startMatch();
+      }
+      GameSaves.install({
+        id: "coral-cup",
+        canSave: () => soccerPhases.includes(state === "paused" ? pausedFrom : state),
+        suspend() { if (soccerPhases.includes(state)) pauseGame(); },
+        capture: captureSoccer, restore: restoreSoccer, restart: restartSoccer,
+      });
+
     </script>
   </body>
 </html>

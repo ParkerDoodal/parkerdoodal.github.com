@@ -351,6 +351,7 @@
       } }
     </script>
 
+    <script src="game-saves.js"></script>
     <script type="module">
       import * as THREE from "three";
       import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -4182,7 +4183,7 @@
         resetTouch();
       }
       window.addEventListener("blur", clearInput);
-      function startGame() {
+      function startGame(wave = 1) {
         initAudio();
         clearInput();
         resetGame();
@@ -4195,7 +4196,7 @@
         if (MAP === "range") {
           RANGE_DUMMIES.forEach(spawnDummy);
           banner("PRACTICE RANGE", "Try every weapon on the dummies!");
-        } else startWave(1);
+        } else startWave(Number.isInteger(wave) ? wave : 1);
       }
       function pauseGame() {
         state = "paused";
@@ -4492,6 +4493,38 @@
         }
       }
       requestAnimationFrame(gameLoop);
+
+      GameSaves.install({
+        id: "newtown-fps-" + MAP,
+        note: "Continue starts your saved wave with your score, health, loadout, and ammo. Each map has its own save.",
+        canSave: () => state === "playing" || state === "paused",
+        suspend() { if (state === "playing") pauseGame(); },
+        capture: () => ({
+          score, kills, shots, hitsLanded, curWave, loadout, curGun, hp: player.hp, grenades: player.grenades,
+          ammo: ammo.map(a => ({ mag: a.mag, res: Number.isFinite(a.res) ? a.res : null })),
+          position: player.pos.toArray(), yaw: player.yaw, pitch: player.pitch,
+        }),
+        restore(s) {
+          if (!Array.isArray(s.ammo) || s.ammo.length !== GUNS.length || !Array.isArray(s.loadout)
+            || !GUNS[s.curGun] || !s.loadout.every(i => GUNS[i]) || !(s.hp > 0)
+            || !Number.isInteger(s.curWave) || s.curWave < 0) throw new Error("Invalid wave save");
+          loadout = s.loadout.slice();
+          startGame(Math.min(Math.max(1, s.curWave), 999));
+          ({ score, kills, shots, hitsLanded, curGun } = s);
+          player.hp = s.hp;
+          player.grenades = s.grenades;
+          if (MAP === "range" && Array.isArray(s.position) && s.position.every(Number.isFinite)) {
+            player.pos.fromArray(s.position);
+            player.yaw = s.yaw;
+            player.pitch = s.pitch;
+          }
+          s.ammo.forEach((a, i) => { ammo[i].mag = a.mag; ammo[i].res = a.res ?? Infinity; });
+          gunModels.forEach((g, i) => g.group.visible = i === curGun);
+          buildSlots();
+        },
+        restart: startGame,
+      });
+
     </script>
   </body>
 </html>

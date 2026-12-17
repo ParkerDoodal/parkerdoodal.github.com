@@ -119,6 +119,7 @@
         pointer-events: none;
         transition: opacity 1s;
       }
+    :root{--save-left:auto;--save-right:12px;--save-transform:none}
     </style>
   </head>
   <body>
@@ -141,6 +142,7 @@
       <div id="touchHint">◀ ▶ to run &nbsp;•&nbsp; JUMP to hop on slimes!</div>
     </div>
 
+    <script src="game-saves.js"></script>
     <script>
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
@@ -318,7 +320,7 @@
 
       // ===== UPDATE: runs 60 times every second and moves everything =====
       function update() {
-        if (gameState !== "playing") return;
+        if (gameState !== "playing" || GameSaves.open) return;
 
         // --- Player controls ---
         player.vx = 0;
@@ -675,6 +677,21 @@
 
       newGame();
       requestAnimationFrame(gameLoop);
+
+      GameSaves.install({
+        id: "sprout", canSave: () => gameState === "playing",
+        capture: () => ({ player, slimes, coins, score, lives, coinCount, cameraX }),
+        restore(s) {
+          if (!s.player || !Array.isArray(s.slimes) || !Array.isArray(s.coins) || !(s.lives > 0)) throw new Error("Invalid platform save");
+          loadLevel();
+          ({ player, slimes, coins, score, lives, coinCount, cameraX } = s);
+          gameState = "playing";
+          for (const key in keys) keys[key] = false;
+          letGoOfAll();
+        },
+        restart: newGame,
+      });
+
     </script>
   </body>
 </html>

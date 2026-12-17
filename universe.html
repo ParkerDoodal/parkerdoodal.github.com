@@ -84,6 +84,7 @@
       #flares div { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
       #xhair { display: none; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(160, 220, 255, 0.7); border-radius: 50%; pointer-events: none; }
       #xhair::after { content: ""; position: absolute; left: 10px; top: 10px; width: 2px; height: 2px; background: #bfe8ff; }
+    :root{--save-top:46px;--save-left:auto;--save-right:14px;--save-transform:none} #sel{top:92px}
     </style>
 
     <script src="models/earth-map.js"></script>
@@ -156,6 +157,7 @@
       <a href="index.html">← Back to my website</a>
     </div>
 
+    <script src="game-saves.js"></script>
     <script type="module">
       // =====================================================================
       //  STAR EXPLORER (BETA)
@@ -3235,8 +3237,10 @@
           loadEl.textContent = "Ready! " ; startBtn.disabled = false; startBtn.textContent = "🚀 Free Explore"; scnBtn.disabled = false;
         }
       }
+      let activeScenario = null;
       function start(scn) {
         if (!ready || playing) return;
+        activeScenario = scn || null;
         collisionStartTime = null; collisionToastShown = false; collisionFollow = false; collisionStage = ""; collisionProgress = 0;
         // Each new scenario begins with a clean flight state, even when the
         // last visit ended aboard a ship or far beyond the galaxy.
@@ -3370,6 +3374,7 @@
       const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
       function frame(now) {
         const dt = Math.min(0.1, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
+        if (ready && GameSaves.open) return;
         const worldDt = dt * timeScale; time += worldDt; realTime += dt;
         if (playing && !window.__noDraw) { // keep it smooth: make the picture a bit less sharp if frames are slow
           fpsT += dt; fpsN++;
@@ -3937,6 +3942,72 @@
 
       function loop(t) { frame(t); requestAnimationFrame(loop); }
       requestAnimationFrame(loop);
+
+      const saveStar = star => ({ ...star, gal: star.gal.toArray() });
+      const loadStar = data => data.id === SUN.id ? SUN : { ...data, gal: new THREE.Vector3().fromArray(data.gal) };
+      function captureExplorer() {
+        const selection = selected ? { kind: selected.kind, name: selected.name, i: selected.i,
+          star: selected.star ? saveStar(selected.star) : null } : null;
+        return {
+          scenario: SCENARIOS.indexOf(activeScenario), star: saveStar(SYS.star), selection,
+          p: cam.p.toArray(), q: cam.q.toArray(), velocity: cam.vel.toArray(), mode, setSpeed,
+          shipIdx, shipP: shipP.toArray(), shipQ: shipQ.toArray(), walker, evaSavedSpeed, shipHeat,
+          time, timeIndex, collisionStartTime, collisionFollow, collisionToastShown,
+        };
+      }
+      async function explorerReady() {
+        for (let tries = 0; !ready && tries < 500; tries++) await new Promise(requestAnimationFrame);
+        if (!ready) throw new Error("Star Explorer is still loading");
+      }
+      async function restartExplorer(scenario = activeScenario) {
+        await explorerReady();
+        returnToMenu();
+        time = 0;
+        setTimeIndex(4);
+        ship.visible = false;
+        shipIdx = 0;
+        ship = ships[0];
+        shipHeat = 0;
+        start(scenario);
+      }
+      async function restoreExplorer(s) {
+        if (!Array.isArray(s.star?.gal) || !Array.isArray(s.p) || !Array.isArray(s.q)
+          || !ships[s.shipIdx] || !["camera", "ship", "walk", "eva"].includes(s.mode)
+          || !Number.isFinite(s.time)) throw new Error("Invalid exploration save");
+        await restartExplorer(null);
+        activeScenario = SCENARIOS[s.scenario] || null;
+        setSystem(loadStar(s.star));
+        cam.p.fromArray(s.p);
+        cam.q.fromArray(s.q).normalize();
+        cam.vq.copy(cam.q);
+        cam.vel.fromArray(s.velocity);
+        ({ time, mode, setSpeed, shipIdx, evaSavedSpeed, shipHeat, collisionStartTime, collisionFollow, collisionToastShown } = s);
+        ship.visible = false;
+        ship = ships[shipIdx];
+        shipP.fromArray(s.shipP);
+        shipQ.fromArray(s.shipQ).normalize();
+        Object.assign(walker, s.walker);
+        if ((mode === "walk" || mode === "eva") && !INT) INT = buildInterior();
+        if (s.selection) {
+          selected = { ...s.selection };
+          if (selected.star) selected.star = loadStar(selected.star);
+          if (selected.kind === "nebula") {
+            selected.neb = NEBULAS.find(n => n.name === selected.name);
+            if (!selected.neb) selected = null;
+          }
+        }
+        setTimeIndex(s.timeIndex);
+        toast("Exploration save loaded");
+      }
+      GameSaves.install({
+        id: "star-explorer", canSave: () => ready && playing,
+        capture: captureExplorer, restore: restoreExplorer, restart: restartExplorer,
+        suspend() {
+          for (const key in keys) keys[key] = false;
+          for (const key in held) held[key] = false;
+        },
+      });
+
     </script>
   </body>
 </html>

@@ -280,6 +280,7 @@
       #touchUI.inSpace .play, #touchUI:not(.inSpace) .space { display: none; }
       body.touch #spaceHint, body.touch #spaceHud { pointer-events: none; }
       .touchHelp { font-size: 15px; background: rgba(0, 0, 0, 0.3); padding: 10px 22px; border-radius: 12px; max-width: 640px; }
+    :root{--save-left:auto;--save-right:12px;--save-transform:none}
     </style>
   </head>
   <body>
@@ -404,6 +405,7 @@
       { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
     </script>
 
+    <script src="game-saves.js"></script>
     <script type="module">
       import * as THREE from "three";
 
@@ -942,6 +944,7 @@
       let worldType = "island";      // "island", "big" or "planet"
       let planet = null;             // which planet you're on (null = home)
       let chunkData = new Map();     // chunk number -> its blocks
+      let editedChunks = new Set();
       const lightCache = new Map();  // chunk number -> list of glowing blocks in it
       const chunkKey = (cx, cz) => cx * 4096 + cz;
       const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < SX && y < SY && z < SZ;
@@ -974,6 +977,7 @@
         if (!inside(x, y, z)) return;
         const old = getBlock(x, y, z);
         setRaw(x, y, z, id);
+        if (old !== id) editedChunks.add(chunkKey(x >> 4, z >> 4));
         const lightChanged = LIGHT[old] || LIGHT[id];
         if (lightChanged) lightCache.delete(chunkKey(x >> 4, z >> 4));
         const r = lightChanged ? 9 : 3;      // light (and shadows) can reach into the chunks next door
@@ -4142,18 +4146,18 @@
 
       // ---------- saving and switching worlds ----------
       function saveWorld() {
-        worlds[currentWorldId] = { chunkData, SX, SZ, worldType, planet, seed: worldSeed, oreBoost,
+        worlds[currentWorldId] = { chunkData, editedChunks, SX, SZ, worldType, planet, seed: worldSeed, oreBoost,
           spawn: spawnPoint.clone(), back: player.pos.clone(), growing: growing.slice() };
       }
       function restoreWorld(w) {
-        chunkData = w.chunkData; SX = w.SX; SZ = w.SZ; worldType = w.worldType; planet = w.planet;
+        chunkData = w.chunkData; editedChunks = w.editedChunks; SX = w.SX; SZ = w.SZ; worldType = w.worldType; planet = w.planet;
         worldSeed = w.seed; oreBoost = w.oreBoost; spawnPoint.copy(w.spawn);
         growing.length = 0; growing.push(...w.growing);
         lightCache.clear(); dirtyChunks.clear();
         setupSky();
       }
       function createPlanetWorld(id) {
-        chunkData = new Map(); lightCache.clear(); dirtyChunks.clear(); growing.length = 0;
+        chunkData = new Map(); editedChunks = new Set(); lightCache.clear(); dirtyChunks.clear(); growing.length = 0;
         worldType = "planet";
         planet = PLANETS[id];
         worldSeed = Math.floor(Math.random() * 1000000);
@@ -4676,6 +4680,7 @@
       function newWorld(type) {
         for (const key of [...chunkMeshes.keys()]) disposeChunkMesh(key);
         planet = null;
+        editedChunks = new Set();
         chunkData = new Map();      // a fresh Map, so planets you saved don't get erased
         lightCache.clear();
         dirtyChunks.clear();
@@ -5081,6 +5086,7 @@
       function frame(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+        if (GameSaves.open) return;
         if (state === "launch") { frameLaunch(dt); return; }
         if (state === "space" || state === "landing") { frameSpace(dt); return; }
 
@@ -5166,6 +5172,110 @@
       $("survivalBtn").disabled = false;
       $("loading").textContent = "Pick a world and a mode to start!";
       requestAnimationFrame(gameLoop);
+
+      // Generated terrain in big worlds can be rebuilt from its seed. Store
+      // modified chunks and the small home island's complete terrain.
+      function encodeIslandChunk(chunk) {
+        const runs = [];
+        for (let i = 0; i < chunk.length;) {
+          const block = chunk[i];
+          let n = 1;
+          while (i + n < chunk.length && chunk[i + n] === block && n < 65535) n++;
+          runs.push(String.fromCharCode(block, n & 255, n >> 8));
+          i += n;
+        }
+        return btoa(runs.join(""));
+      }
+      function decodeIslandChunk(encoded) {
+        const data = atob(encoded);
+        const chunk = new Uint8Array(CHUNK * CHUNK * SY);
+        let offset = 0;
+        if (data.length % 3) throw new Error("Invalid island chunk");
+        for (let i = 0; i < data.length; i += 3) {
+          const n = data.charCodeAt(i + 1) + (data.charCodeAt(i + 2) << 8);
+          if (!n || offset + n > chunk.length) throw new Error("Invalid island blocks");
+          chunk.fill(data.charCodeAt(i), offset, offset + n);
+          offset += n;
+        }
+        if (offset !== chunk.length) throw new Error("Incomplete island chunk");
+        return chunk;
+      }
+      function captureIsland() {
+        saveWorld();
+        return {
+          mode, currentWorldId, visited: [...visited], inv, selected, cursor, timeOfDay, weather,
+          ringsCollected, asteroidsBlasted, sunLanded, heat,
+          player: { pos: player.pos.toArray(), yaw: player.yaw, pitch: player.pitch, hp: player.hp, flying: player.flying },
+          ship: state === "space" ? { pos: ship.pos.toArray(), vel: ship.vel.toArray(), quat: ship.quat.toArray(), boost: ship.boost } : null,
+          worlds: Object.fromEntries(Object.entries(worlds).map(([id, w]) => {
+            const chunks = w.worldType === "island" ? w.chunkData.keys() : w.editedChunks.values();
+            return [id, { SX: w.SX, SZ: w.SZ, worldType: w.worldType, seed: w.seed, oreBoost: w.oreBoost,
+              spawn: w.spawn.toArray(), back: w.back.toArray(), growing: w.growing,
+              chunks: Array.from(chunks, key => [key, encodeIslandChunk(w.chunkData.get(key))]) }];
+          })),
+        };
+      }
+      function restoreIsland(s) {
+        if (!["creative", "survival"].includes(s.mode) || !s.worlds?.home || !s.worlds[s.currentWorldId]
+          || !Array.isArray(s.inv) || !Array.isArray(s.player?.pos) || !Array.isArray(s.visited)) throw new Error("Invalid island save");
+        const restored = {};
+        for (const [id, w] of Object.entries(s.worlds)) {
+          if (!["island", "big", "planet"].includes(w.worldType) || (w.worldType === "planet" && !PLANETS[id])) throw new Error("Unknown world");
+          const chunks = new Map(w.chunks.map(([key, data]) => [key, decodeIslandChunk(data)]));
+          restored[id] = { ...w, planet: PLANETS[id] || null, chunkData: chunks, editedChunks: new Set(chunks.keys()),
+            spawn: new THREE.Vector3().fromArray(w.spawn), back: new THREE.Vector3().fromArray(w.back) };
+        }
+        startAudio();
+        backToMenu();
+        for (const key of [...chunkMeshes.keys()]) disposeChunkMesh(key);
+        while (mobs.length) removeMob(mobs[0]);
+        while (litTNT.length) removeTNT(litTNT[0]);
+        while (tracers.length) scene.remove(tracers.pop().mesh);
+        particles.length = 0;
+        worlds = restored;
+        ({ mode, currentWorldId, timeOfDay, selected, cursor, ringsCollected, asteroidsBlasted, sunLanded, heat } = s);
+        chosenWorld = worlds.home.worldType;
+        visited = new Set(s.visited);
+        restoreWorld(worlds[currentWorldId]);
+        inv.fill(null);
+        s.inv.slice(0, inv.length).forEach((item, i) => { inv[i] = item; });
+        Object.assign(weather, s.weather);
+        player.pos.fromArray(s.player.pos);
+        player.vel.set(0, 0, 0);
+        const { yaw, pitch, hp, flying } = s.player;
+        Object.assign(player, { yaw, pitch, hp, flying, dead: false, onGround: false, boost: 0, hurtTime: 0, regen: 0, liquid: 0 });
+        hostileTimer = 15; critterTimer = 20; fishTimer = 2; petTimer = 0;
+        state = "playing";
+        lastHeld = "none";
+        hide("menu"); hide("pause"); hide("death"); hide("addonsScreen");
+        show("hud"); show("crosshair"); show("modeTag");
+        if (s.ship) {
+          enterSpace();
+          ship.pos.fromArray(s.ship.pos);
+          ship.prev.copy(ship.pos);
+          ship.vel.fromArray(s.ship.vel);
+          ship.quat.fromArray(s.ship.quat);
+          ship.boost = s.ship.boost;
+          spaceCamera.position.set(0, 2.6, 11).applyQuaternion(ship.quat).add(ship.pos);
+          spaceCamera.quaternion.copy(ship.quat);
+        } else {
+          buildAround(player.pos.x, player.pos.z, 2);
+        }
+        renderHotbar(); renderHearts(); renderModeTag(); renderCursor();
+        lockPointer();
+      }
+      GameSaves.install({
+        id: "void-island",
+        note: "Save your builds, inventory, and location across worlds. Restart builds a fresh world and keeps this save.",
+        canSave: () => state === "space" || (state === "playing" && !player.dead),
+        capture: captureIsland, restore: restoreIsland,
+        restart() {
+          if (worlds.home) chosenWorld = worlds.home.worldType;
+          backToMenu();
+          startGame(mode);
+        },
+      });
+
     </script>
     <script>
       // If the 3D library can't download (no internet), say so instead of doing nothing

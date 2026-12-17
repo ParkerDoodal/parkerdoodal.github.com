@@ -66,6 +66,7 @@
       #tRecv .tb { position: static; width: 64px; height: 64px; font-size: 26px; background: rgba(255,180,0,0.55); }
 
       #bug { position: fixed; left: 10px; bottom: 10px; max-width: 70%; background: #a00; color: #fff; padding: 8px; font: 13px monospace; white-space: pre-wrap; z-index: 99; }
+    :root{--save-left:12px;--save-transform:none}
     </style>
   </head>
   <body>
@@ -157,6 +158,7 @@
       } }
     </script>
 
+    <script src="game-saves.js"></script>
     <script type="module">
       // =====================================================================
       //  NEWTOWN BOWL - an 11 vs 11 football game (made by Parker with Claude)
@@ -1561,6 +1563,56 @@
       }
       function loop(now) { requestAnimationFrame(loop); frame(now); }
       requestAnimationFrame(loop);
+
+      const footballPlayerFields = ["x", "z", "vx", "vz", "h", "role", "stun", "fall", "dive", "juke", "route", "ri",
+        "shed", "free", "reach", "block", "throwT", "kickT", "stance", "num", "tackleCool", "goTo"];
+      const footballRef = p => p ? players.indexOf(p) : -1;
+      function captureBowl() {
+        const { state: ballState, spin, land, flight, fT, judged, fgGood } = ball;
+        return {
+          kitPick, diffName, qLen, quarter, clockT, camMode, userTDs, off, los, fdX, down, phase, phaseT, playT,
+          playKey: play?.key, defCall, playResult, firstHalfStarter, snapCount, user: footballRef(user), lastTouch: footballRef(lastTouch),
+          scores: teams.map(t => t.score),
+          players: players.map(p => ({ ...Object.fromEntries(footballPlayerFields.map(k => [k, p[k]])), target: footballRef(p.target) })),
+          ball: { state: ballState, spin, land, flight, fT, judged, fgGood, pos: ball.pos.toArray(), vel: ball.vel.toArray(),
+            carrier: footballRef(ball.carrier), target: footballRef(ball.target), thrower: footballRef(ball.thrower) },
+        };
+      }
+      function restartBowl() {
+        $("pause").classList.add("hidden");
+        showRecvButtons(false);
+        startGame();
+      }
+      function restoreBowl(s) {
+        if (!KITS[s.kitPick] || !DIFF[s.diffName] || !["call", "set", "live", "dead"].includes(s.phase)
+          || !Array.isArray(s.players) || !Array.isArray(s.ball?.pos)) throw new Error("Invalid football save");
+        ({ kitPick, diffName, qLen } = s);
+        restartBowl();
+        ({ quarter, clockT, camMode, userTDs, off, los, fdX, down, phase, phaseT, playT, defCall, playResult, firstHalfStarter, snapCount } = s);
+        play = PLAYS[s.playKey] || PLAYS.short;
+        lineUp();
+        s.scores.forEach((score, i) => teams[i].score = score);
+        s.players.forEach(({ target, ...p }, i) => Object.assign(players[i], p, { target: players[target] || null }));
+        const { pos, vel, carrier, target, thrower, ...ballState } = s.ball;
+        Object.assign(ball, { land: null, flight: 0, fT: 0, judged: false, fgGood: false }, ballState,
+          { carrier: players[carrier] || null, target: players[target] || null, thrower: players[thrower] || null });
+        ball.pos.fromArray(pos);
+        ball.vel.fromArray(vel);
+        user = players[s.user] || user;
+        lastTouch = players[s.lastTouch] || null;
+        if (phase === "call") showCalls();
+        else $("calls").classList.add("hidden");
+        showRecvButtons(phase !== "dead" && off === 0 && play.kind === "pass");
+        $("banner").classList.remove("show");
+        bannerT = 0;
+        updateBoard();
+      }
+      GameSaves.install({
+        id: "newtown-bowl", canSave: () => state === "play" || state === "paused",
+        suspend() { if (state === "play") { state = "paused"; $("pause").classList.remove("hidden"); } },
+        capture: captureBowl, restore: restoreBowl, restart: restartBowl,
+      });
+
     </script>
   </body>
 </html>

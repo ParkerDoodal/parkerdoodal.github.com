@@ -80,6 +80,7 @@
         user-select: none;
         -webkit-touch-callout: none;
       }
+    :root{--save-left:12px;--save-transform:none}
     </style>
   </head>
   <body>
@@ -97,6 +98,7 @@
       <a id="homeBtn" class="touch-btn" href="index.html">🏠</a>
     </div>
 
+    <script src="game-saves.js"></script>
     <script>
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
@@ -1165,13 +1167,33 @@
         timeSaved += Math.min(time - lastTime, 100);
         lastTime = time;
         while (timeSaved >= 1000 / 60) {   // same speed on every computer
-          update();
+          if (!GameSaves.open) update();
           timeSaved -= 1000 / 60;
         }
         draw();
         requestAnimationFrame(gameLoop);
       }
       requestAnimationFrame(gameLoop);
+
+      GameSaves.install({
+        id: "nova-blaster", canSave: () => state === "playing" || state === "paused",
+        capture: () => ({
+          player, bullets, enemyBullets, powerups, score, wave, waveQueue, spawnTimer, bannerTimer, bannerText, gameOverTimer,
+          enemies: enemies.map(({ type, ...enemy }) => enemy),
+        }),
+        restore(s) {
+          if (!s.player || !Array.isArray(s.enemies) || !Array.isArray(s.waveQueue) || !s.enemies.every(e => ENEMY_TYPES[e.kind])) throw new Error("Invalid shooter save");
+          ({ player, bullets, enemyBullets, powerups, score, wave, waveQueue, spawnTimer, bannerTimer, bannerText, gameOverTimer } = s);
+          enemies = s.enemies.map(enemy => ({ ...enemy, type: ENEMY_TYPES[enemy.kind] }));
+          particles = []; texts = []; shake = 0;
+          for (const key in keys) keys[key] = false;
+          letGoOfAll();
+          state = "playing";
+          wakeUpSound();
+        },
+        restart() { wakeUpSound(); newGame(); },
+      });
+
     </script>
   </body>
 </html>

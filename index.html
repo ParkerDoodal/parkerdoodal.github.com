@@ -177,6 +177,7 @@
     <div class="card">
       <h2>Guess My Number!</h2>
       <p>I'm thinking of a number from 1 to 10.</p>
+      <span id="guessSave"></span>
       <input id="guess" type="number">
       <button onclick="checkGuess()">Guess!</button>
       <button onclick="newGame()">New Number</button>
@@ -267,6 +268,7 @@
     <!-- My YouTube channel! target="_blank" opens it in a new tab, so my website stays open too -->
     <p>My YouTube channel: <a href="https://www.youtube.com/@ParkerDoodal" target="_blank" rel="noopener">youtube.com/@ParkerDoodal</a></p>
 
+    <script src="game-saves.js"></script>
     <script>
       let secret = Math.floor(Math.random() * 10) + 1;
       let tries = 0;   // how many guesses so far
@@ -323,6 +325,19 @@
         document.getElementById("message").textContent = "New number picked! Start guessing.";
         document.getElementById("guess").value = "";
       }
+
+      GameSaves.install({
+        id: "guess", mount: "#guessSave", canSave: () => true,
+        capture: () => ({ secret, tries, message: document.getElementById("message").textContent }),
+        restore(s) {
+          if (!Number.isInteger(s.secret) || s.secret < 1 || s.secret > 10 || !Number.isInteger(s.tries)) throw new Error("Invalid guess save");
+          ({ secret, tries } = s);
+          document.getElementById("message").textContent = s.message || "Keep guessing!";
+          document.getElementById("guess").value = "";
+        },
+        restart: newGame,
+      });
+
     </script>
      </body>
 
